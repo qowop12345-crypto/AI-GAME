@@ -1,0 +1,2679 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>星際像素戰機：彈幕狂潮 HD</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #030712;
+            color: #f8fafc;
+            font-family: 'Noto Sans TC', sans-serif;
+            overflow: hidden;
+            height: 100dvh;
+            width: 100vw;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .pixel-font {
+            font-family: 'Press Start 2P', 'Noto Sans TC', monospace;
+        }
+        #app-shell {
+            width: 100%;
+            max-width: 520px;
+            height: 100dvh;
+            background: linear-gradient(180deg, #090d16 0%, #0f172a 100%);
+            border-left: 2px solid #1e293b;
+            border-right: 2px solid #1e293b;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 0 40px rgba(0, 0, 0, 0.9);
+        }
+        canvas {
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+        }
+        /* 自訂細捲軸 */
+        ::-webkit-scrollbar { width: 5px; height: 5px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 99px; }
+
+        /* 稀有度外框與光澤 */
+        .rarity-C { border-color: #64748b; background: rgba(30, 41, 59, 0.7); }
+        .rarity-B { border-color: #38bdf8; background: rgba(12, 74, 110, 0.45); }
+        .rarity-A { border-color: #c084fc; background: rgba(88, 28, 135, 0.45); }
+        .rarity-S { border-color: #facc15; background: rgba(113, 63, 18, 0.5); box-shadow: 0 0 12px rgba(250, 204, 21, 0.25); }
+        .rarity-SS { border-color: #f43f5e; background: linear-gradient(135deg, rgba(136,19,55,0.6), rgba(113,63,18,0.6)); box-shadow: 0 0 15px rgba(244, 63, 94, 0.4); }
+
+        .badge-C { background: #475569; color: #f8fafc; }
+        .badge-B { background: #0284c7; color: #ffffff; }
+        .badge-A { background: #9333ea; color: #ffffff; }
+        .badge-S { background: #eab308; color: #090d16; font-weight: 900; }
+        .badge-SS { background: linear-gradient(90deg, #f43f5e, #f59e0b); color: #ffffff; font-weight: 900; }
+
+        .pixel-btn {
+            transition: transform 0.08s ease, filter 0.12s ease;
+        }
+        .pixel-btn:active {
+            transform: scale(0.95);
+        }
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 8px rgba(56, 189, 248, 0.5); }
+            50% { box-shadow: 0 0 18px rgba(56, 189, 248, 0.95); }
+        }
+        .slot-active {
+            animation: pulseGlow 1.3s infinite;
+            border-color: #38bdf8 !important;
+        }
+    </style>
+</head>
+<body>
+
+<div id="app-shell">
+    <!-- ==================== 大廳模式 ==================== -->
+    <div id="lobby-view" class="flex flex-col h-full w-full">
+        <!-- 頂部資源列 -->
+        <header class="px-3 py-2.5 bg-slate-900/95 border-b border-slate-800 flex items-center justify-between shrink-0">
+            <div class="flex items-center gap-2">
+                <div class="w-7 h-7 rounded-lg bg-sky-500/20 border border-sky-400 flex items-center justify-center text-sm">🚀</div>
+                <div>
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-xs font-black tracking-wider text-sky-300">星際像素戰機 HD</span>
+                        <span id="autosave-indicator" class="text-[9px] px-1.5 py-0.2 rounded bg-emerald-950/90 border border-emerald-500/50 text-emerald-300 font-bold transition-opacity">💾 自動存檔</span>
+                    </div>
+                    <div id="header-ship-name" class="text-[10px] text-slate-400">生鏽偵察機</div>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <button id="btn-sound-toggle" onclick="toggleSoundMute()" class="px-2 py-1 rounded-full bg-slate-800 border border-slate-600 text-xs font-bold text-slate-200 hover:bg-slate-700" title="音效開關">
+                    🔊
+                </button>
+                <div class="px-2.5 py-1 rounded-full bg-slate-800 border border-amber-500/40 flex items-center gap-1 text-xs font-bold text-amber-300">
+                    <span>🪙</span><span id="ui-gold">200</span>
+                </div>
+                <div class="px-2.5 py-1 rounded-full bg-slate-800 border border-cyan-500/40 flex items-center gap-1 text-xs font-bold text-cyan-300">
+                    <span>💎</span><span id="ui-gems">150</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- 主內容分頁區 -->
+        <main class="flex-1 overflow-y-auto p-3 space-y-3" id="lobby-content">
+            
+            <!-- 分頁 1：出擊星域 -->
+            <section id="tab-stages" class="space-y-3">
+                <div class="p-3 rounded-xl bg-gradient-to-r from-slate-900 via-sky-950/50 to-slate-900 border border-slate-700/80 flex items-center justify-between">
+                    <div>
+                        <div class="text-[11px] text-sky-400 font-bold">目前出戰配置</div>
+                        <div id="stage-current-ship" class="text-sm font-black text-white mt-0.5">C級 生鏽偵察機 Lv.1</div>
+                        <div id="stage-current-power" class="text-[11px] text-amber-300 mt-0.5">總火力指數：24</div>
+                    </div>
+                    <button onclick="switchTab('hangar')" class="pixel-btn px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-sky-300">
+                        改裝砲口 ➔
+                    </button>
+                </div>
+
+                <div class="flex items-center justify-between">
+                    <h2 class="text-xs font-black text-slate-300 tracking-wider">🌌 選擇星域關卡（高難度彈幕）</h2>
+                    <span id="stage-progress-text" class="text-[11px] text-slate-400">已通關 0 / 16</span>
+                </div>
+
+                <div id="stage-list" class="space-y-2.5 pb-4">
+                    <!-- JS 動態生成 16 大關卡 -->
+                </div>
+            </section>
+
+            <!-- 分頁 2：機庫與砲口裝配 -->
+            <section id="tab-hangar" class="hidden space-y-3">
+                <!-- 戰機藍圖即時試射與砲口點擊區 -->
+                <div class="rounded-xl bg-slate-950 border border-slate-700 p-2.5 relative overflow-hidden">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <div class="flex items-center gap-1.5">
+                            <span id="hangar-ship-badge" class="text-[10px] px-1.5 py-0.5 rounded badge-C">C級</span>
+                            <span id="hangar-ship-title" class="text-sm font-black text-white">生鏽偵察機</span>
+                            <span id="hangar-ship-lv" class="text-xs font-bold text-amber-300">Lv.1</span>
+                        </div>
+                        <button id="btn-upgrade-ship" onclick="upgradeCurrentShip()" class="pixel-btn px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-[11px] font-bold">
+                            強化機體 🪙100
+                        </button>
+                    </div>
+
+                    <!-- 即時彈幕試射預覽畫布 + 互動砲口熱點 -->
+                    <div class="relative w-full h-44 rounded-lg bg-slate-900/90 border border-slate-800 overflow-hidden flex items-center justify-center">
+                        <canvas id="hangar-preview-canvas" width="320" height="176" class="w-full h-full object-contain"></canvas>
+                        <div id="hangar-hardpoint-overlay" class="absolute inset-0 pointer-events-none">
+                            <!-- JS 動態放置可點擊的砲口圓圈 -->
+                        </div>
+                        <div class="absolute bottom-1.5 left-2 text-[10px] text-slate-400 bg-slate-950/80 px-2 py-0.5 rounded">
+                            點擊砲口圓圈或下方槽位指定改裝
+                        </div>
+                    </div>
+
+                    <!-- 砲口槽位列與快捷操作 -->
+                    <div class="mt-2.5 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-bold text-slate-300">🔧 戰機砲口槽位（點擊選取）</span>
+                            <div class="flex gap-1.5">
+                                <button onclick="autoEquipBestWeapons()" class="pixel-btn px-2 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-[10px] font-bold text-white">
+                                    ⚡ 一鍵最強配裝
+                                </button>
+                                <button onclick="unequipAllWeapons()" class="pixel-btn px-2 py-1 rounded bg-slate-700 hover:bg-slate-600 text-[10px] font-bold text-slate-200">
+                                    🧹 全卸下
+                                </button>
+                            </div>
+                        </div>
+                        <div id="hangar-slot-buttons" class="grid grid-cols-3 gap-1.5">
+                            <!-- JS 動態生成砲口槽位卡片 -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 已擁有戰機切換橫列 -->
+                <div>
+                    <div class="text-[11px] font-bold text-slate-300 mb-1.5">✈️ 切換出戰機體（砲口越多品質越高）</div>
+                    <div id="hangar-ship-selector" class="flex gap-2 overflow-x-auto pb-1.5">
+                        <!-- JS 動態生成戰機列表 -->
+                    </div>
+                </div>
+
+                <!-- 武器砲台庫存與裝備區 -->
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="text-[11px] font-bold text-slate-300">🔫 武器砲台庫存（點選裝備至指定砲口）</span>
+                        <button onclick="salvageDuplicateCWeapons()" class="pixel-btn px-2 py-0.5 rounded bg-rose-900/70 hover:bg-rose-800 border border-rose-600/50 text-[10px] text-rose-200">
+                            ♻️ 分解多餘C級換金幣
+                        </button>
+                    </div>
+                    <div id="hangar-weapon-list" class="space-y-2 pb-4">
+                        <!-- JS 動態生成武器列表 -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- 分頁 3：雙池研發抽獎 -->
+            <section id="tab-gacha" class="hidden space-y-3 pb-4">
+                <!-- 池子切換 -->
+                <div class="grid grid-cols-2 gap-2 p-1 bg-slate-900 rounded-xl border border-slate-800">
+                    <button id="gacha-pool-ship-btn" onclick="setGachaPool('ship')" class="py-2 rounded-lg text-xs font-black bg-sky-600 text-white">
+                        🚀 戰機研發池
+                    </button>
+                    <button id="gacha-pool-weapon-btn" onclick="setGachaPool('weapon')" class="py-2 rounded-lg text-xs font-black text-slate-400 hover:text-white">
+                        🔫 武器軍火池
+                    </button>
+                </div>
+
+                <!-- 抽獎橫幅卡片 -->
+                <div id="gacha-banner-card" class="p-4 rounded-xl bg-gradient-to-br from-slate-900 via-indigo-950/60 to-slate-900 border border-indigo-500/40 space-y-3">
+                    <div class="flex items-start justify-between">
+                        <div>
+                            <span id="gacha-pool-tag" class="text-[10px] px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400 text-amber-300 font-bold">S級 9砲口終焉戰艦 UP</span>
+                            <h3 id="gacha-pool-title" class="text-base font-black text-white mt-1.5">星際重工・戰機研發中心</h3>
+                            <p id="gacha-pool-desc" class="text-xs text-slate-300 mt-1">抽取多砲口高階戰機！砲口越多、位置越廣，火力上限越驚人。</p>
+                        </div>
+                    </div>
+
+                    <!-- 機率公示與保底進度 -->
+                    <div class="p-2.5 rounded-lg bg-slate-950/80 border border-slate-800 space-y-1.5 text-[11px]">
+                        <div class="flex justify-between text-slate-300">
+                            <span>大保底進度：</span>
+                            <span id="gacha-pity-text" class="font-bold text-cyan-300">距離保底 S 級還差 50 抽</span>
+                        </div>
+                        <div id="gacha-rates-text" class="text-[10px] text-slate-400 leading-relaxed">
+                            機率公示：S級 1.2% ｜ A級 6.8% ｜ B級 24.0% ｜ C級 68.0%
+                        </div>
+                    </div>
+
+                    <!-- 單抽 / 十連抽按鈕 -->
+                    <div class="grid grid-cols-2 gap-2.5 pt-1">
+                        <button id="btn-pull-1" onclick="doGachaPull(1)" class="pixel-btn py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-sky-500/50 flex flex-col items-center justify-center">
+                            <span class="text-xs font-black text-white">研發 1 次</span>
+                            <span id="cost-pull-1" class="text-xs font-bold text-cyan-300 mt-0.5">💎 120</span>
+                        </button>
+                        <button id="btn-pull-10" onclick="doGachaPull(10)" class="pixel-btn py-3 rounded-xl bg-gradient-to-r from-sky-600 to-indigo-600 hover:from-sky-500 hover:to-indigo-500 border border-sky-300/50 flex flex-col items-center justify-center shadow-lg">
+                            <span class="text-xs font-black text-white">十連研發（享折扣）</span>
+                            <span id="cost-pull-10" class="text-xs font-bold text-amber-200 mt-0.5">💎 1080</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 抽獎結果展示區 -->
+                <div id="gacha-results-box" class="hidden p-3 rounded-xl bg-slate-900 border border-slate-700 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-black text-amber-300">✨ 研發獲得結果</span>
+                        <button onclick="document.getElementById('gacha-results-box').classList.add('hidden')" class="text-[11px] text-slate-400 hover:text-white">收起</button>
+                    </div>
+                    <div id="gacha-results-grid" class="grid grid-cols-2 gap-2">
+                        <!-- JS 動態填入抽獎卡片 -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- 分頁 4：資料記憶與備份 -->
+            <section id="tab-save" class="hidden space-y-3 pb-4">
+                <div class="p-3.5 rounded-xl bg-slate-900 border border-slate-700 space-y-2">
+                    <h3 class="text-sm font-black text-emerald-400">💾 自動資料記憶系統已啟用</h3>
+                    <p class="text-xs text-slate-300 leading-relaxed">
+                        你的所有戰機、武器砲台、強化等級、金幣鑽石與關卡進度皆會自動儲存在瀏覽器本機記憶中，下次開啟網頁無需重新開始。
+                    </p>
+                </div>
+
+                <div class="p-3.5 rounded-xl bg-slate-900 border border-slate-700 space-y-2.5">
+                    <div class="text-xs font-black text-sky-300">📋 跨裝置存檔代碼轉移</div>
+                    <p class="text-[11px] text-slate-400">若要將電腦進度轉移到手機（或備份防遺失），可匯出存檔代碼並貼上還原：</p>
+                    <textarea id="save-code-io" rows="3" placeholder="在此貼上存檔代碼進行還原，或點擊下方匯出產生代碼..." class="w-full p-2 rounded-lg bg-slate-950 border border-slate-700 text-[11px] text-slate-200 font-mono focus:outline-none focus:border-sky-500"></textarea>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="exportSaveCode()" class="pixel-btn py-2 rounded-lg bg-sky-700 hover:bg-sky-600 text-xs font-bold text-white">
+                            📤 匯出並複製代碼
+                        </button>
+                        <button onclick="importSaveCode()" class="pixel-btn py-2 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-xs font-bold text-white">
+                            📥 匯入代碼還原
+                        </button>
+                    </div>
+                </div>
+
+                <div class="p-3.5 rounded-xl bg-rose-950/30 border border-rose-800/50 space-y-2">
+                    <div class="text-xs font-black text-rose-400">⚠️ 危險區域</div>
+                    <button id="btn-reset-save" onclick="handleResetSaveClick()" class="pixel-btn w-full py-2 rounded-lg bg-rose-900/80 hover:bg-rose-800 border border-rose-600 text-xs font-bold text-rose-100">
+                        重置所有存檔進度（需連點兩次確認）
+                    </button>
+                </div>
+            </section>
+        </main>
+
+        <!-- 底部導覽列 -->
+        <nav class="grid grid-cols-4 bg-slate-950 border-t border-slate-800 shrink-0">
+            <button onclick="switchTab('stages')" id="nav-stages" class="py-2.5 flex flex-col items-center gap-0.5 text-sky-400 border-t-2 border-sky-400 bg-slate-900/60">
+                <span class="text-base">🚀</span>
+                <span class="text-[11px] font-bold">出擊星域</span>
+            </button>
+            <button onclick="switchTab('hangar')" id="nav-hangar" class="py-2.5 flex flex-col items-center gap-0.5 text-slate-400 border-t-2 border-transparent">
+                <span class="text-base">🛠️</span>
+                <span class="text-[11px] font-bold">機庫砲口</span>
+            </button>
+            <button onclick="switchTab('gacha')" id="nav-gacha" class="py-2.5 flex flex-col items-center gap-0.5 text-slate-400 border-t-2 border-transparent">
+                <span class="text-base">🎰</span>
+                <span class="text-[11px] font-bold">研發抽獎</span>
+            </button>
+            <button onclick="switchTab('save')" id="nav-save" class="py-2.5 flex flex-col items-center gap-0.5 text-slate-400 border-t-2 border-transparent">
+                <span class="text-base">💾</span>
+                <span class="text-[11px] font-bold">存檔記憶</span>
+            </button>
+        </nav>
+    </div>
+
+    <!-- ==================== 戰鬥畫面模式 ==================== -->
+    <div id="battle-view" class="hidden relative w-full h-full bg-black">
+        <canvas id="game-canvas" class="w-full h-full block"></canvas>
+
+        <!-- 戰鬥頂部 HUD -->
+        <div class="absolute top-0 left-0 right-0 p-2.5 flex items-start justify-between pointer-events-none">
+            <div class="space-y-1 w-44">
+                <!-- 裝甲條 -->
+                <div class="flex items-center gap-1.5">
+                    <span class="text-[10px] font-black text-rose-400 w-7">HP</span>
+                    <div class="flex-1 h-2.5 bg-slate-900/90 rounded-full border border-slate-700 overflow-hidden">
+                        <div id="hud-hp-bar" class="h-full bg-gradient-to-r from-rose-600 to-rose-400 transition-all duration-100" style="width: 100%"></div>
+                    </div>
+                </div>
+                <!-- 護盾條 -->
+                <div class="flex items-center gap-1.5">
+                    <span class="text-[10px] font-black text-sky-400 w-7">SHD</span>
+                    <div class="flex-1 h-2 bg-slate-900/90 rounded-full border border-slate-700 overflow-hidden">
+                        <div id="hud-shield-bar" class="h-full bg-sky-400 transition-all duration-100" style="width: 100%"></div>
+                    </div>
+                </div>
+                <!-- 局內經驗條 -->
+                <div class="flex items-center gap-1.5">
+                    <span id="hud-lv-text" class="text-[10px] font-black text-emerald-400 w-7">Lv1</span>
+                    <div class="flex-1 h-1.5 bg-slate-900/90 rounded-full border border-slate-700 overflow-hidden">
+                        <div id="hud-exp-bar" class="h-full bg-emerald-400 transition-all duration-100" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 波次與資源資訊 -->
+            <div class="text-right space-y-0.5">
+                <div id="hud-stage-title" class="text-xs font-black text-white drop-shadow">1-1 小行星帶</div>
+                <div id="hud-wave-text" class="text-[11px] font-bold text-amber-300">第 1 / 3 波</div>
+                <div class="text-[11px] font-bold text-amber-200">🪙 <span id="hud-gold-earned">0</span></div>
+            </div>
+        </div>
+
+        <!-- Boss 血條 -->
+        <div id="hud-boss-box" class="hidden absolute top-16 left-4 right-4 pointer-events-none">
+            <div class="flex justify-between text-[11px] font-black text-rose-300 mb-0.5">
+                <span id="hud-boss-name">⚠️ 鋼鐵巨蠍</span>
+                <span id="hud-boss-hp-text">100%</span>
+            </div>
+            <div class="w-full h-3 bg-slate-950/90 rounded-full border border-rose-500/70 overflow-hidden">
+                <div id="hud-boss-bar" class="h-full bg-gradient-to-r from-rose-600 via-amber-500 to-rose-500" style="width: 100%"></div>
+            </div>
+        </div>
+
+        <!-- 戰鬥右下角觸控大絕與暫停鈕 -->
+        <div class="absolute bottom-4 right-3 flex flex-col gap-2.5 z-10">
+            <button onclick="togglePauseBattle()" class="pixel-btn w-11 h-11 rounded-full bg-slate-900/85 border border-slate-600 text-white text-sm font-black flex items-center justify-center shadow-lg">
+                ⏸
+            </button>
+            <button id="btn-cast-bomb" onclick="triggerOverdriveBomb()" class="pixel-btn w-14 h-14 rounded-full bg-gradient-to-br from-cyan-600 to-blue-700 border-2 border-cyan-300 text-white flex flex-col items-center justify-center shadow-xl">
+                <span class="text-base leading-none">⚡</span>
+                <span id="hud-bomb-pct" class="text-[10px] font-black mt-0.5">100%</span>
+            </button>
+        </div>
+
+        <!-- 局內 Roguelite 升級三選一彈窗 -->
+        <div id="levelup-modal" class="hidden absolute inset-0 bg-slate-950/85 backdrop-blur-sm flex flex-col justify-center p-4 z-20">
+            <div class="text-center mb-3">
+                <div class="text-xs font-bold text-emerald-400">⚡ 戰術核心超頻升級！</div>
+                <h3 class="text-lg font-black text-white">選擇一項局內強化模組</h3>
+            </div>
+            <div id="levelup-cards" class="space-y-2.5">
+                <!-- JS 動態生成 3 張強化卡 -->
+            </div>
+        </div>
+
+        <!-- 暫停選單 -->
+        <div id="pause-modal" class="hidden absolute inset-0 bg-slate-950/85 backdrop-blur-sm flex flex-col items-center justify-center p-6 z-20 space-y-3">
+            <h3 class="text-xl font-black text-white mb-2">⏸ 戰鬥暫停</h3>
+            <button onclick="togglePauseBattle()" class="pixel-btn w-52 py-3 rounded-xl bg-sky-600 text-white font-black text-sm">繼續戰鬥</button>
+            <button onclick="abortBattleToLobby()" class="pixel-btn w-52 py-3 rounded-xl bg-slate-800 border border-slate-600 text-slate-200 font-bold text-sm">撤退返回機庫</button>
+        </div>
+
+        <!-- 戰鬥結算彈窗 -->
+        <div id="result-modal" class="hidden absolute inset-0 bg-slate-950/90 backdrop-blur-md flex flex-col items-center justify-center p-5 z-30">
+            <div class="w-full max-w-sm p-5 rounded-2xl bg-slate-900 border border-slate-700 text-center space-y-3 shadow-2xl">
+                <div id="result-icon" class="text-4xl">🏆</div>
+                <h3 id="result-title" class="text-xl font-black text-amber-300">星域淨空勝利！</h3>
+                <p id="result-subtitle" class="text-xs text-slate-300">成功擊潰星域首領，獲得豐厚戰利品</p>
+                <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-1.5 text-xs">
+                    <div class="flex justify-between">
+                        <span class="text-slate-400">擊毀敵機數：</span>
+                        <span id="res-kills" class="font-bold text-white">0</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-slate-400">獲得星際金幣：</span>
+                        <span id="res-gold" class="font-bold text-amber-300">+0</span>
+                    </div>
+                    <div id="res-gem-row" class="hidden flex justify-between">
+                        <span class="text-slate-400">首通鑽石獎勵：</span>
+                        <span id="res-gems" class="font-bold text-cyan-300">+0</span>
+                    </div>
+                </div>
+                <button onclick="returnToLobbyFromResult()" class="pixel-btn w-full py-3 rounded-xl bg-gradient-to-r from-sky-600 to-indigo-600 text-white font-black text-sm">
+                    領取戰利品並返回機庫
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 全域浮動訊息提示框 (替代 alert) -->
+    <div id="toast-box" class="hidden fixed top-14 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-slate-800/95 border border-sky-400 text-xs font-bold text-white shadow-xl whitespace-nowrap">
+        提示訊息
+    </div>
+</div>
+
+<script>
+/**
+ * ============================================================================
+ * 1. 核心遊戲資料設定表 (8 架多砲口戰機、7 大武器原型、8 大星域關卡)
+ * ============================================================================
+ */
+const RARITY_ORDER = { C: 1, B: 2, A: 3, S: 4, SS: 5 };
+const RARITY_MULT = { C: 1.0, B: 1.45, A: 2.1, S: 3.1, SS: 4.6 };
+
+const SHIP_CONFIGS = {
+    rust_scout: {
+        id: 'rust_scout', name: '生鏽偵察機', rarity: 'C',
+        baseHp: 85, baseShield: 20, speed: 215,
+        hardpoints: [{ ox: 0, oy: -16, label: '中央主砲' }]
+    },
+    twin_wing: {
+        id: 'twin_wing', name: '雙翼運輸機', rarity: 'C',
+        baseHp: 110, baseShield: 35, speed: 205,
+        hardpoints: [
+            { ox: -18, oy: -4, label: '左翼砲' },
+            { ox: 18, oy: -4, label: '右翼砲' }
+        ]
+    },
+    trident: {
+        id: 'trident', name: '三叉戟攔截機', rarity: 'B',
+        baseHp: 135, baseShield: 50, speed: 235,
+        hardpoints: [
+            { ox: -9, oy: -10, label: '中左砲' },
+            { ox: 0, oy: -17, label: '中軸砲' },
+            { ox: 9, oy: -10, label: '中右砲' }
+        ]
+    },
+    guardian: {
+        id: 'guardian', name: '護衛戰機', rarity: 'B',
+        baseHp: 155, baseShield: 65, speed: 220,
+        hardpoints: [
+            { ox: 0, oy: -17, label: '中央砲' },
+            { ox: -20, oy: -2, label: '左外翼' },
+            { ox: 20, oy: -2, label: '右外翼' }
+        ]
+    },
+    quad_heavy: {
+        id: 'quad_heavy', name: '重裝四聯機', rarity: 'A',
+        baseHp: 210, baseShield: 90, speed: 210,
+        hardpoints: [
+            { ox: -21, oy: -2, label: '左外砲' },
+            { ox: -9, oy: -11, label: '左內砲' },
+            { ox: 9, oy: -11, label: '右內砲' },
+            { ox: 21, oy: -2, label: '右外砲' }
+        ]
+    },
+    tempest: {
+        id: 'tempest', name: '狂風突擊機', rarity: 'A',
+        baseHp: 195, baseShield: 105, speed: 250,
+        hardpoints: [
+            { ox: -23, oy: 0, label: '左翼尖' },
+            { ox: -8, oy: -11, label: '中左砲' },
+            { ox: 0, oy: -18, label: '中軸砲' },
+            { ox: 8, oy: -11, label: '中右砲' },
+            { ox: 23, oy: 0, label: '右翼尖' }
+        ]
+    },
+    judicator: {
+        id: 'judicator', name: '審判者戰列艦', rarity: 'S',
+        baseHp: 290, baseShield: 150, speed: 230,
+        hardpoints: [
+            { ox: -24, oy: 2, label: '左外翼' },
+            { ox: -16, oy: -6, label: '左中翼' },
+            { ox: -8, oy: -12, label: '左內砲' },
+            { ox: 0, oy: -18, label: '主艦砲' },
+            { ox: 8, oy: -12, label: '右內砲' },
+            { ox: 16, oy: -6, label: '右中翼' },
+            { ox: 24, oy: 2, label: '右外翼' }
+        ]
+    },
+    apocalypse: {
+        id: 'apocalypse', name: '天啟終焉號', rarity: 'S',
+        baseHp: 360, baseShield: 200, speed: 245,
+        hardpoints: [
+            { ox: -26, oy: 4, label: '極左翼' },
+            { ox: -19, oy: -2, label: '左外翼' },
+            { ox: -13, oy: -8, label: '左中翼' },
+            { ox: -6, oy: -13, label: '左內砲' },
+            { ox: 0, oy: -19, label: '神諭主砲' },
+            { ox: 6, oy: -13, label: '右內砲' },
+            { ox: 13, oy: -8, label: '右中翼' },
+            { ox: 19, oy: -2, label: '右外翼' },
+            { ox: 26, oy: 4, label: '極右翼' }
+        ]
+    }
+};
+
+const WEAPON_ARCHETYPES = {
+    autocannon: { id: 'autocannon', name: '制式機炮', icon: '🔫', type: 'single', baseDmg: 7, rate: 0.28, speed: 420, color: '#facc15', desc: '穩定單發實彈' },
+    vulcan: { id: 'vulcan', name: '火神加特林', icon: '🔥', type: 'dual', baseDmg: 5.5, rate: 0.17, speed: 460, color: '#fb923c', desc: '雙聯裝高速連射' },
+    shotgun: { id: 'shotgun', name: '散射霰彈炮', icon: '💥', type: 'spread', baseDmg: 6, rate: 0.45, speed: 380, color: '#f87171', desc: '三向扇形擴散彈幕' },
+    laser: { id: 'laser', name: '高頻雷射炮', icon: '⚡', type: 'pierce', baseDmg: 11, rate: 0.36, speed: 560, color: '#38bdf8', desc: '貫通多名敵軍光束' },
+    missile: { id: 'missile', name: '追蹤微飛彈', icon: '🚀', type: 'homing', baseDmg: 13, rate: 0.55, speed: 340, color: '#f43f5e', desc: '自動鎖定追蹤目標' },
+    plasma: { id: 'plasma', name: '電漿爆裂炮', icon: '🔮', type: 'splash', baseDmg: 15, rate: 0.58, speed: 350, color: '#c084fc', desc: '命中引發高爆濺射' },
+    railgun: { id: 'railgun', name: '浮遊磁軌炮', icon: '💠', type: 'pierce', baseDmg: 18, rate: 0.32, speed: 620, color: '#22d3ee', desc: '超高速高傷貫穿炮' }
+};
+
+const STAGES = [
+    { id: 1, code: '1-1', name: '小行星帶邊境', diff: '普通', bossName: '鋼鐵巨蠍', enemyHpMult: 1.0, enemyDmgMult: 1.0, goldReward: 120, firstGems: 150, bgTop: '#060b19', bgBot: '#0f172a' },
+    { id: 2, code: '1-2', name: '猩紅星雲哨站', diff: '進階', bossName: '猩紅母艦', enemyHpMult: 1.65, enemyDmgMult: 1.25, goldReward: 200, firstGems: 180, bgTop: '#190612', bgBot: '#290d1e' },
+    { id: 3, code: '2-1', name: '機械墳場廢墟', diff: '困難', bossName: '吞噬者核心', enemyHpMult: 2.6, enemyDmgMult: 1.55, goldReward: 310, firstGems: 220, bgTop: '#0d1117', bgBot: '#1e242b' },
+    { id: 4, code: '2-2', name: '極寒冰晶帶', diff: '高難', bossName: '霜凍利維坦', enemyHpMult: 4.0, enemyDmgMult: 1.9, goldReward: 450, firstGems: 260, bgTop: '#041524', bgBot: '#0a2942' },
+    { id: 5, code: '3-1', name: '熔岩反應爐', diff: '險惡', bossName: '炎獄裁決者', enemyHpMult: 6.2, enemyDmgMult: 2.35, goldReward: 620, firstGems: 300, bgTop: '#1f0804', bgBot: '#381008' },
+    { id: 6, code: '3-2', name: '幽靈蟲洞裂隙', diff: '噩夢', bossName: '相位雙子星', enemyHpMult: 9.5, enemyDmgMult: 2.9, goldReward: 850, firstGems: 350, bgTop: '#120624', bgBot: '#220b42' },
+    { id: 7, code: '4-1', name: '虛空核心深淵', diff: '煉獄', bossName: '虛空毀滅者', enemyHpMult: 14.5, enemyDmgMult: 3.6, goldReward: 1150, firstGems: 400, bgTop: '#070312', bgBot: '#13072e' },
+    { id: 8, code: '4-2', name: '神諭聖殿・終焉', diff: '神話', bossName: '天啟神諭機神', enemyHpMult: 22.0, enemyDmgMult: 4.5, goldReward: 1600, firstGems: 500, bgTop: '#1c1304', bgBot: '#2e1f06' },
+    { id: 9, code: '5-1', name: '磁暴脈衝星', diff: '災厄', bossName: '電磁主宰者', enemyHpMult: 32.0, enemyDmgMult: 5.4, goldReward: 2200, firstGems: 550, bgTop: '#03191e', bgBot: '#083344' },
+    { id: 10, code: '5-2', name: '暗物質邊界', diff: '災厄', bossName: '暗影吞星獸', enemyHpMult: 46.0, enemyDmgMult: 6.5, goldReward: 2900, firstGems: 600, bgTop: '#090514', bgBot: '#170d2e' },
+    { id: 11, code: '6-1', name: '超新星殘骸', diff: '絕滅', bossName: '耀斑焚天者', enemyHpMult: 66.0, enemyDmgMult: 7.8, goldReward: 3800, firstGems: 680, bgTop: '#240b03', bgBot: '#451a03' },
+    { id: 12, code: '6-2', name: '機械蜂巢母星', diff: '絕滅', bossName: '蜂巢女皇終端', enemyHpMult: 95.0, enemyDmgMult: 9.2, goldReward: 4900, firstGems: 760, bgTop: '#061a12', bgBot: '#064e3b' },
+    { id: 13, code: '7-1', name: '次元摺疊迴廊', diff: '混沌', bossName: '空間撕裂者', enemyHpMult: 135.0, enemyDmgMult: 11.0, goldReward: 6300, firstGems: 850, bgTop: '#180624', bgBot: '#3b0764' },
+    { id: 14, code: '7-2', name: '永恆日蝕王座', diff: '混沌', bossName: '日蝕審判官', enemyHpMult: 190.0, enemyDmgMult: 13.0, goldReward: 8000, firstGems: 950, bgTop: '#1c050d', bgBot: '#4c0519' },
+    { id: 15, code: '8-1', name: '創世奇點邊緣', diff: '終極', bossName: '奇點觀測者', enemyHpMult: 270.0, enemyDmgMult: 15.5, goldReward: 10000, firstGems: 1050, bgTop: '#020617', bgBot: '#1e1b4b' },
+    { id: 16, code: '8-2', name: '終極星神殿堂', diff: '創世', bossName: '創世星神・OMEGA', enemyHpMult: 380.0, enemyDmgMult: 18.5, goldReward: 12500, firstGems: 1200, bgTop: '#1f1603', bgBot: '#422006' }
+];
+
+/**
+ * ============================================================================
+ * 2. 自動資料記憶系統 (localStorage + IndexedDB 雙層本機自動儲存 + 離線防遺失)
+ * ============================================================================
+ */
+const SAVE_KEY = 'pixel_starfighter_hd_save_v1';
+const IDB_NAME = 'PixelStarfighterDB';
+const IDB_STORE = 'saveStore';
+
+function createDefaultSave() {
+    return {
+        updatedAt: Date.now(),
+        gold: 200,
+        gems: 150,
+        clearedStages: [],
+        shipPity: 0,
+        weaponPity: 0,
+        currentShipId: 'rust_scout',
+        ownedShips: {
+            rust_scout: { level: 1, equipped: ['wpn_init_1'] }
+        },
+        weapons: [
+            { uid: 'wpn_init_1', archId: 'autocannon', rarity: 'C', level: 1 }
+        ]
+    };
+}
+
+let saveData = loadGameDataSync();
+
+function loadGameDataSync() {
+    try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (!raw) return createDefaultSave();
+        const parsed = JSON.parse(raw);
+        if (!parsed.ownedShips || !parsed.weapons) return createDefaultSave();
+        return parsed;
+    } catch (e) {
+        return createDefaultSave();
+    }
+}
+
+// 寫入 IndexedDB 作為第二層本機持久化備援（解決部分內嵌瀏覽器或限制環境下 localStorage 被清除的問題）
+function writeToIndexedDB(dataObj) {
+    try {
+        if (!window.indexedDB) return;
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = e => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains(IDB_STORE)) {
+                db.createObjectStore(IDB_STORE);
+            }
+        };
+        req.onsuccess = e => {
+            const db = e.target.result;
+            const tx = db.transaction(IDB_STORE, 'readwrite');
+            tx.objectStore(IDB_STORE).put(dataObj, SAVE_KEY);
+        };
+    } catch (e) {}
+}
+
+// 啟動時非同步比對 IndexedDB 與 localStorage，自動還原最新進度
+function syncFromIndexedDBOnBoot() {
+    try {
+        if (!window.indexedDB) return;
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = e => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains(IDB_STORE)) {
+                db.createObjectStore(IDB_STORE);
+            }
+        };
+        req.onsuccess = e => {
+            const db = e.target.result;
+            const tx = db.transaction(IDB_STORE, 'readonly');
+            const getReq = tx.objectStore(IDB_STORE).get(SAVE_KEY);
+            getReq.onsuccess = () => {
+                const idbData = getReq.result;
+                if (idbData && idbData.ownedShips && idbData.weapons) {
+                    const localTime = saveData.updatedAt || 0;
+                    const idbTime = idbData.updatedAt || 0;
+                    const localHasProgress = Object.keys(saveData.ownedShips).length > 1 || saveData.weapons.length > 1 || saveData.clearedStages.length > 0;
+                    if (idbTime > localTime || (!localHasProgress && (Object.keys(idbData.ownedShips).length > 1 || idbData.weapons.length > 1 || idbData.gold !== 200))) {
+                        saveData = idbData;
+                        try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveData)); } catch (err) {}
+                        refreshAllLobbyUI();
+                        flashAutoSaveBadge('💾 已自動還原本機進度');
+                    }
+                }
+            };
+        };
+    } catch (e) {}
+}
+
+function flashAutoSaveBadge(label = '💾 已自動存檔') {
+    const badge = document.getElementById('autosave-indicator');
+    if (!badge) return;
+    badge.textContent = label;
+    badge.classList.add('border-emerald-300', 'text-white');
+    clearTimeout(badge._t);
+    badge._t = setTimeout(() => {
+        badge.textContent = '💾 自動存檔';
+        badge.classList.remove('border-emerald-300', 'text-white');
+    }, 1400);
+}
+
+function saveGameData() {
+    saveData.updatedAt = Date.now();
+    try {
+        localStorage.setItem(SAVE_KEY, JSON.stringify(saveData));
+    } catch (e) {
+        console.warn('localStorage 寫入受限，改用 IndexedDB 本機儲存', e);
+    }
+    writeToIndexedDB(saveData);
+    flashAutoSaveBadge();
+}
+
+// 當玩家切換分頁、縮小視窗或直接關閉網頁時，自動把戰鬥中已賺取的金幣也即時寫入本機存檔
+function flushBattleProgressAndSave() {
+    if (gameState === 'PLAYING' || gameState === 'PAUSED' || gameState === 'LEVELUP') {
+        if (battleGoldEarned > 0) {
+            saveData.gold += battleGoldEarned;
+            battleGoldEarned = 0;
+        }
+    }
+    saveGameData();
+}
+
+window.addEventListener('beforeunload', flushBattleProgressAndSave);
+document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') {
+        flushBattleProgressAndSave();
+    }
+});
+// 每 10 秒背景靜默自動存檔一次
+setInterval(flushBattleProgressAndSave, 10000);
+
+/**
+ * ============================================================================
+ * 0. 8-bit 復古晶片合成器音效引擎 (Web Audio API 純程式合成)
+ * ============================================================================
+ */
+const SoundFX = (() => {
+    let ctx = null;
+    let muted = false;
+    let lastShootSound = 0;
+
+    function ensureCtx() {
+        if (!ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) ctx = new AudioCtx();
+        }
+        if (ctx && ctx.state === 'suspended') {
+            ctx.resume().catch(() => {});
+        }
+        return ctx;
+    }
+
+    function playTone(freqStart, freqEnd, duration, type = 'square', volume = 0.06, delay = 0) {
+        if (muted) return;
+        const c = ensureCtx();
+        if (!c) return;
+        const now = c.currentTime + delay;
+        const osc = c.createOscillator();
+        const gain = c.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freqStart, now);
+        if (freqEnd !== freqStart) {
+            osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), now + duration);
+        }
+        gain.gain.setValueAtTime(volume, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(c.destination);
+        osc.start(now);
+        osc.stop(now + duration);
+    }
+
+    function playNoise(duration, volume = 0.08, filterFreq = 800) {
+        if (muted) return;
+        const c = ensureCtx();
+        if (!c) return;
+        const now = c.currentTime;
+        const bufSize = Math.floor(c.sampleRate * duration);
+        const buf = c.createBuffer(1, bufSize, c.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < bufSize; i++) data[i] = Math.random() * 2 - 1;
+
+        const src = c.createBufferSource();
+        src.buffer = buf;
+
+        const filter = c.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(filterFreq, now);
+        filter.frequency.exponentialRampToValueAtTime(120, now + duration);
+
+        const gain = c.createGain();
+        gain.gain.setValueAtTime(volume, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+        src.connect(filter);
+        filter.connect(gain);
+        gain.connect(c.destination);
+        src.start(now);
+        src.stop(now + duration);
+    }
+
+    return {
+        isMuted: () => muted,
+        toggleMute: () => {
+            muted = !muted;
+            if (!muted) playTone(520, 780, 0.08, 'square', 0.06);
+            return muted;
+        },
+        click: () => playTone(620, 420, 0.05, 'square', 0.05),
+        equip: () => {
+            playTone(340, 520, 0.07, 'square', 0.06, 0);
+            playTone(520, 880, 0.09, 'square', 0.06, 0.06);
+        },
+        shoot: (weaponType) => {
+            const now = performance.now();
+            if (now - lastShootSound < 55) return; // 節流避免彈幕密集破音
+            lastShootSound = now;
+            if (weaponType === 'pierce') {
+                playTone(1150, 260, 0.09, 'sawtooth', 0.045);
+            } else if (weaponType === 'homing') {
+                playTone(300, 680, 0.11, 'triangle', 0.05);
+            } else if (weaponType === 'spread' || weaponType === 'splash') {
+                playTone(240, 75, 0.1, 'sawtooth', 0.055);
+            } else {
+                playTone(760, 280, 0.055, 'square', 0.038);
+            }
+        },
+        explosion: (isLarge = false) => {
+            playNoise(isLarge ? 0.45 : 0.18, isLarge ? 0.14 : 0.07, isLarge ? 650 : 950);
+        },
+        hitPlayer: () => {
+            playTone(190, 55, 0.22, 'sawtooth', 0.1);
+        },
+        pickup: () => {
+            playTone(740, 1180, 0.07, 'sine', 0.05);
+        },
+        levelUp: () => {
+            [523.25, 659.25, 783.99, 1046.5].forEach((n, i) => {
+                playTone(n, n * 1.02, 0.12, 'square', 0.065, i * 0.07);
+            });
+        },
+        bomb: () => {
+            playNoise(0.55, 0.15, 1200);
+            playTone(140, 960, 0.35, 'sawtooth', 0.09);
+        },
+        gacha: (isRare = false) => {
+            if (isRare) {
+                [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((n, i) => {
+                    playTone(n, n, 0.16, 'square', 0.075, i * 0.08);
+                });
+            } else {
+                playTone(440, 660, 0.12, 'triangle', 0.06);
+            }
+        },
+        victory() {
+            const melody = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
+            melody.forEach((n, i) => playTone(n, n, 0.14, 'square', 0.075, i * 0.1));
+        },
+        defeat() {
+            const melody = [392.0, 349.23, 311.13, 261.63];
+            melody.forEach((n, i) => playTone(n, n * 0.92, 0.22, 'sawtooth', 0.08, i * 0.16));
+        }
+    };
+})();
+
+function toggleSoundMute() {
+    const isMuted = SoundFX.toggleMute();
+    document.getElementById('btn-sound-toggle').textContent = isMuted ? '🔇' : '🔊';
+    showToast(isMuted ? '🔇 已關閉遊戲音效' : '🔊 已開啟復古晶片音效');
+}
+
+/**
+ * ============================================================================
+ * 2. 存檔代碼匯出 / 匯入與輔助提示 (主存檔系統已在上方定義)
+ * ============================================================================
+ */
+function showToast(msg) {
+    const el = document.getElementById('toast-box');
+    el.textContent = msg;
+    el.classList.remove('hidden');
+    clearTimeout(el._timer);
+    el._timer = setTimeout(() => el.classList.add('hidden'), 2200);
+}
+
+/**
+ * ============================================================================
+ * 3. 4倍高精細像素精靈圖渲染引擎 (32x32 高密度細節矩陣)
+ * ============================================================================
+ */
+const PALETTE = {
+    '.': null,
+    'W': '#ffffff', 'S': '#e2e8f0', 'M': '#94a3b8', 'D': '#475569', 'K': '#1e293b',
+    'B': '#38bdf8', 'b': '#0284c7', 'N': '#1d4ed8',
+    'R': '#f43f5e', 'r': '#be123c',
+    'Y': '#facc15', 'y': '#ca8a04', 'O': '#f97316',
+    'P': '#c084fc', 'p': '#7e22ce',
+    'G': '#4ade80', 'g': '#15803d',
+    'C': '#22d3ee', 'c': '#0891b2'
+};
+
+function expandSymmetric32(halfRows) {
+    return halfRows.map(row => row + row.split('').reverse().join(''));
+}
+
+const HIGH_RES_SHIP_MATRICES = {
+    rust_scout: expandSymmetric32([
+        "...............D",
+        "..............DD",
+        "..............DM",
+        ".............DDM",
+        ".............DSM",
+        "............DDSC",
+        "............DDSC",
+        "...........DDDcc",
+        "..........DDDDcc",
+        "..........DDDDMM",
+        ".........DDDDDMM",
+        "........DDDDDDMM",
+        ".......DDKDDDDMM",
+        "......DDDKDDDDMM",
+        ".....DDDDKDDDDMM",
+        "....DDDDDKDDDDMM",
+        "...DDDDDDKDDDDMM",
+        "..DDDDDDDKDDDDMM",
+        ".DDDDDDDDKDDDDMM",
+        ".DDKDDDDDKDDDDMM",
+        ".DDKDDDDDKDDDDMM",
+        "..DK.....KDDDDMM",
+        "..D......KDDDDMM",
+        ".........KDDDDMM",
+        "..........DDDDMM",
+        "..........DDDDDD",
+        "...........DDDDD",
+        "...........KKDDK",
+        "............K..K"
+    ]),
+    twin_wing: expandSymmetric32([
+        "..............WW",
+        ".............WSS",
+        "............WSSM",
+        "...........WSSCC",
+        "..........WSSCCc",
+        "..........WSSCCc",
+        ".........WSSSSMM",
+        "..B......WSSSSMM",
+        ".BBB....WWSSSSMM",
+        ".BWB...WWWSSSSMM",
+        ".BWB..WWWWSSSSMM",
+        ".BWB.WWWWWSSSSMM",
+        "BBBBWWWWWWSSSSMM",
+        "BBBBWWWWWWSSSSMM",
+        "BBBBWWWWWWSSSSMM",
+        "BBBBWWWWWWSSSSMM",
+        "BBBBWWKWWWSSSSMM",
+        "BBBBWWKWWWSSSSMM",
+        "BB.BWWKWWWDDDDMM",
+        "BB..WWKWWWDDDDMM",
+        "....WWKWWWDDDDMM",
+        ".....WKWWWDDDDDD",
+        ".....W.WW.DDDDDD",
+        ".......W..DDDDDD",
+        "..........KKDDKK",
+        "...........K..K."
+    ]),
+    trident: expandSymmetric32([
+        "...............W",
+        "..............WW",
+        "...........W..WS",
+        "..........WW.WSS",
+        "..........WSWWSS",
+        "..........WSWWGG",
+        ".........WSSWWGG",
+        ".........WSSWWCC",
+        "........WSSSWWCC",
+        ".......WSSSSWWCc",
+        "......WGGGGSWWcc",
+        ".....WGGGGGGWWMM",
+        "....WGGGGGGGWWMM",
+        "...WGGGGGGGGWWMM",
+        "..WGGGGKGGGGWWMM",
+        ".WGGGGGKGGGGWWMM",
+        "WGGGGGGKGGGGWWMM",
+        "WGGGGGGKGGGGWWMM",
+        "WGG.GGGKGGGGWWMM",
+        "WG..GGGKGGGGDDDD",
+        "W...GGGKGGGGDDDD",
+        "....GG.KGGGGDDDD",
+        ".......KDDDDDDDD",
+        "........DDDDDDDD",
+        "........KKDDDDKK",
+        ".........K....K."
+    ]),
+    guardian: expandSymmetric32([
+        "...............W",
+        "..............WB",
+        ".............WBB",
+        "............WBBB",
+        "...........WBBBC",
+        "..........WBBBCC",
+        "..........WBBBcc",
+        "...Y.....WWBBBcc",
+        "..YYY...WWWBBBMM",
+        "..YWY..WWWWBBBMM",
+        "..YWY.WWWWWBBBMM",
+        ".YYYYWWWWWWBBBMM",
+        "YYYYYWWWWWWBBBMM",
+        "YYYYBBBBBBBBBBMM",
+        "YYYYBBBBBBBBBBMM",
+        "YYYYBBKBBBBBBBMM",
+        "YYY.BBKBBBBBBBMM",
+        "YY..BBKBBBBBBBMM",
+        "Y...BBKBBBDDDDDD",
+        "....BB.BBBDDDDDD",
+        ".......BBBDDDDDD",
+        "........DDDDDDDD",
+        "........KKDDDDKK",
+        ".........K....K."
+    ]),
+    quad_heavy: expandSymmetric32([
+        "..........WW....",
+        ".........WBBW...",
+        "........WBBBBW..",
+        "........WBBBBW..",
+        "...C....WBBBBW..",
+        "..CCC..WWBBBBW..",
+        "..CWC.WWWBBBBWCC",
+        "..CWCWWWWBBBBWCC",
+        ".CCCCWWWWBBBBWcc",
+        "CCCCCBBBBBBBBWcc",
+        "CCCCCBBBBBBBBWMM",
+        "CCCCCBBBBBBBBWMM",
+        "CCCCCKBBBBBBBWMM",
+        "CCCCCKBBBBBBBWMM",
+        "CCCCDKBBBBBBBWMM",
+        "CCCDDKBBBBBBBBDD",
+        "CCDD.KBBBBBBBBDD",
+        "CDD..KSSSSSSSSDD",
+        "DD...KSSSSSSSSDD",
+        "......DDDDDDDDDD",
+        "......KKDDDDDDKK",
+        ".......K......K."
+    ]),
+    tempest: expandSymmetric32([
+        "...............W",
+        "..............WW",
+        "..........W...WS",
+        ".........WW..WBS",
+        ".........WS.WWBB",
+        "........WSSWWBBC",
+        "........WSSWWBCC",
+        ".R.....WSSSWWBcc",
+        "RRR...WBBBBWWBcc",
+        "RWR..WBBBBBBWBMM",
+        "RWR.WBBBBBBBWBMM",
+        "RRRRWBBBBBBBWBMM",
+        "RRRRBBBBBBBBWBMM",
+        "RRRRBBBBKBBBWBMM",
+        "RRRRBBBBKBBBWBMM",
+        "RRRRBBBBKBBBSSMM",
+        "RRR.BBBBKBBBSSMM",
+        "RR..BBBBKBBBSSDD",
+        "R...BBB.KBBBSSDD",
+        "....BB..KDDDDDDD",
+        "........KDDDDDDD",
+        "........KKDDDDKK",
+        ".........K.YY.K."
+    ]),
+    judicator: expandSymmetric32([
+        "...............Y",
+        "..............YY",
+        "...........Y..YW",
+        "..........YY.YWW",
+        ".......Y..YSYYWC",
+        "......YY.YSSYYCC",
+        "......YSYYSSYYcc",
+        ".....YSSYYSSYYcc",
+        ".R..YSSSYYSSYYMM",
+        "RRY.YSSSYYSSYYMM",
+        "RWYYYYSSYYSSYYMM",
+        "RWYYYYSSSSSSSSMM",
+        "RRYYYYSSSSSSSSMM",
+        "RRYYYYSSKSSSSSMM",
+        "RRYYYYSSKSSSSSMM",
+        "RRRYYYSSKSSSSSMM",
+        "RRRYYYSSKSSSSSDD",
+        "RRR.YYSSKSSSSSDD",
+        "RR..YYSSKDDDDDDD",
+        "R...YY..KDDDDDDD",
+        "....Y...KKDDDDKK",
+        ".........K.YY.K."
+    ]),
+    apocalypse: expandSymmetric32([
+        "...............W",
+        "..............WW",
+        "...........R..WS",
+        "..........RR.WRS",
+        ".......R..RSWRRC",
+        "......RR.RSSWRCC",
+        "...R..RSWRSSWRcc",
+        "..RR.RSSWRSSWRcc",
+        ".RRSWRSSYRSSYRMM",
+        "RRRSWRSSYRSSYRMM",
+        "RWRSYRSSYRSSYRMM",
+        "RWRSYRYYYYYYYYMM",
+        "RRRSYRYYYYYYYYMM",
+        "RRRRYRYYKYYYYYMM",
+        "RRRRYRYYKYYYYYMM",
+        "RRRRRRSSKSSSSSMM",
+        "RRRRRRSSKSSSSSDD",
+        "RRRR.RSSKSSSSSDD",
+        "RRR..RSSKDDDDDDD",
+        "RR...R..KDDDDDDD",
+        "R.......KKDDDDKK",
+        ".........K.YY.K."
+    ])
+};
+
+const HIGH_RES_ENEMY_MATRICES = {
+    scout: expandSymmetric32([
+        "....RR..........",
+        "...RRRR.........",
+        "...RSSR.........",
+        "..RRSSRR........",
+        "..RRSSRRDDDD....",
+        ".RRRRRRRDDDDDD..",
+        ".RRRRRRDDDDDDDD.",
+        "RRRRRRRDDDYYRDDD",
+        "RRRRRRRDDDYYRDDD",
+        "RR..RRRDDDDDDDDD",
+        "R...RRRDDDDDDDDD",
+        "....RR..DDDDDDDD",
+        "........DDDDDDDD",
+        ".........KKDDKK."
+    ]),
+    interceptor: expandSymmetric32([
+        "..............PP",
+        ".............PPP",
+        "............PPPP",
+        "...........PPWWP",
+        "..........PPWWPP",
+        "........PPPPPPPP",
+        "......PPPPPPPPPP",
+        "....PPPPPPPPPPPP",
+        "..PPPPPPKPPPPPPP",
+        "PPPPPPPPKPPPPPPP",
+        "PPPP.PPPKPPPPPPP",
+        "PPP..PP.KPPDDDDD",
+        "PP......KDDDDDDD",
+        "........KK....KK"
+    ]),
+    bomber: expandSymmetric32([
+        "..........OOOOOO",
+        "........OORRRRRR",
+        "......OORRRRRRRR",
+        "....OORRRYYYYYYY",
+        "..OORRRRYYYYYYYY",
+        ".OORRRRRYYYYYYYY",
+        "OORRRRRRYYKYYYYY",
+        "OORRRRRRYYKYYYYY",
+        "OORRRRRRRRRRRRRR",
+        ".OORRRRRRRRRRRRR",
+        "..OORRRRRRRRRRRR",
+        "....OORRRRRRDDDD",
+        "......OO....DDDD",
+        "............KK.."
+    ]),
+    cruiser: expandSymmetric32([
+        "..DDDD..........",
+        ".DSSSSDDDD......",
+        "DSSSSSDDDDDD....",
+        "SSSSSSDDDDDDDD..",
+        "SSSSSSRRRRRRRRDD",
+        "SSSSSRRRRRRRRRRD",
+        "SSSSRRRRYYYYYYRR",
+        "SSSSRRRRYYYYYYRR",
+        "SSSSRRRRRRRRRRRR",
+        "DSSSSRRRRRRRRRRD",
+        ".DSSSSRRRRRRRRDD",
+        "..DDDD..OOOO..DD",
+        "........OOOO...."
+    ]),
+    boss: expandSymmetric32([
+        "RRRR............",
+        "RRYYR......DD...",
+        "RRYYRR....DDDD..",
+        ".RRRRRR..DDDDDD.",
+        ".RRRRRRRRDDDDDDD",
+        "..RRRRRRSSRRRRSS",
+        "DDDDDDDDSSRRRRSS",
+        "DDDDDDDDSSRRYYRR",
+        "DDDDDDDDSSRRYYRR",
+        "DDDDDDDDSSRRRRRR",
+        ".DDDDDDDSSSSSSSS",
+        "..DDDDDDSSSSSSSS",
+        "...DDDDD..OOOO..",
+        "....DDDD..OOOO.."
+    ])
+};
+
+const spriteCache = {};
+function renderMatrixToCanvas(key, matrix, scale) {
+    const h = matrix.length, w = matrix[0].length;
+    const c = document.createElement('canvas');
+    c.width = Math.ceil(w * scale);
+    c.height = Math.ceil(h * scale);
+    const ctx = c.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+    for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+            const color = PALETTE[matrix[y][x]];
+            if (color) {
+                ctx.fillStyle = color;
+                ctx.fillRect(Math.floor(x * scale), Math.floor(y * scale), Math.ceil(scale), Math.ceil(scale));
+            }
+        }
+    }
+    spriteCache[key] = c;
+    return c;
+}
+function getShipSprite(shipId, scale = 1.65) {
+    const key = `hd_ship_${shipId}_${scale}`;
+    if (spriteCache[key]) return spriteCache[key];
+    const matrix = HIGH_RES_SHIP_MATRICES[shipId];
+    return matrix ? renderMatrixToCanvas(key, matrix, scale) : null;
+}
+function getEnemySprite(name, scale = 1.65) {
+    const key = `hd_enemy_${name}_${scale}`;
+    if (spriteCache[key]) return spriteCache[key];
+    const matrix = HIGH_RES_ENEMY_MATRICES[name];
+    return matrix ? renderMatrixToCanvas(key, matrix, scale) : null;
+}
+
+/**
+ * ============================================================================
+ * 4. 武器數值計算與大廳 UI 渲染（機庫砲口裝配、抽獎、關卡、存檔）
+ * ============================================================================
+ */
+let activeTab = 'stages';
+let selectedSlotIndex = 0;
+let currentGachaPool = 'ship';
+let hangarPreviewBullets = [];
+let hangarPreviewTimers = [];
+let resetConfirmStep = false;
+
+function getWeaponStats(wpn) {
+    const arch = WEAPON_ARCHETYPES[wpn.archId];
+    const rMult = RARITY_MULT[wpn.rarity] || 1;
+    const lvMult = 1 + (wpn.level - 1) * 0.22;
+    const dmg = Math.round(arch.baseDmg * rMult * lvMult * 10) / 10;
+    const upgradeCost = Math.round(60 * RARITY_ORDER[wpn.rarity] * Math.pow(1.35, wpn.level - 1));
+    return { arch, dmg, rate: arch.rate, upgradeCost };
+}
+
+function getShipTotalStats(shipId) {
+    const cfg = SHIP_CONFIGS[shipId];
+    const owned = saveData.ownedShips[shipId] || { level: 1, equipped: [] };
+    const lvMult = 1 + (owned.level - 1) * 0.18;
+    const maxHp = Math.round(cfg.baseHp * lvMult);
+    const maxShield = Math.round(cfg.baseShield * lvMult);
+    const upgradeCost = Math.round(100 * RARITY_ORDER[cfg.rarity] * Math.pow(1.4, owned.level - 1));
+
+    let dps = 0;
+    owned.equipped.forEach(wUid => {
+        if (!wUid) return;
+        const wpn = saveData.weapons.find(w => w.uid === wUid);
+        if (wpn) {
+            const st = getWeaponStats(wpn);
+            const projCount = st.arch.type === 'spread' ? 3 : st.arch.type === 'dual' ? 2 : 1;
+            dps += (st.dmg * projCount) / st.rate;
+        }
+    });
+    return { cfg, owned, maxHp, maxShield, upgradeCost, powerScore: Math.round(dps + maxHp * 0.15) };
+}
+
+function refreshAllLobbyUI() {
+    document.getElementById('ui-gold').textContent = saveData.gold;
+    document.getElementById('ui-gems').textContent = saveData.gems;
+    document.getElementById('btn-sound-toggle').textContent = SoundFX.isMuted() ? '🔇' : '🔊';
+
+    const cur = getShipTotalStats(saveData.currentShipId);
+    document.getElementById('header-ship-name').textContent = `${cur.cfg.rarity}級 ${cur.cfg.name}`;
+    document.getElementById('stage-current-ship').textContent = `${cur.cfg.rarity}級 ${cur.cfg.name} Lv.${cur.owned.level}`;
+    document.getElementById('stage-current-power').textContent = `總火力指數：${cur.powerScore} ｜ 砲口數：${cur.cfg.hardpoints.length}`;
+
+    renderStagesUI();
+    renderHangarUI();
+    renderGachaUI();
+}
+
+function switchTab(tabName) {
+    SoundFX.click();
+    activeTab = tabName;
+    ['stages', 'hangar', 'gacha', 'save'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tabName);
+        const nav = document.getElementById(`nav-${t}`);
+        if (t === tabName) {
+            nav.classList.add('text-sky-400', 'border-sky-400', 'bg-slate-900/60');
+            nav.classList.remove('text-slate-400', 'border-transparent');
+        } else {
+            nav.classList.remove('text-sky-400', 'border-sky-400', 'bg-slate-900/60');
+            nav.classList.add('text-slate-400', 'border-transparent');
+        }
+    });
+    if (tabName === 'hangar') {
+        selectedSlotIndex = 0;
+        renderHangarUI();
+    }
+}
+
+function renderStagesUI() {
+    const list = document.getElementById('stage-list');
+    document.getElementById('stage-progress-text').textContent = `已通關 ${saveData.clearedStages.length} / ${STAGES.length}`;
+    list.innerHTML = '';
+
+    STAGES.forEach((st, idx) => {
+        const unlocked = idx === 0 || saveData.clearedStages.includes(STAGES[idx - 1].id);
+        const cleared = saveData.clearedStages.includes(st.id);
+
+        const card = document.createElement('div');
+        card.className = `p-3 rounded-xl border flex items-center justify-between ${unlocked ? 'bg-slate-900/90 border-slate-700' : 'bg-slate-950/60 border-slate-800/60 opacity-60'}`;
+        card.innerHTML = `
+            <div class="space-y-1">
+                <div class="flex items-center gap-2">
+                    <span class="text-xs font-black px-2 py-0.5 rounded bg-slate-800 text-sky-300">${st.code}</span>
+                    <span class="text-sm font-black text-white">${st.name}</span>
+                    <span class="text-[10px] px-1.5 py-0.5 rounded ${idx >= 5 ? 'bg-rose-900/80 text-rose-200' : 'bg-amber-900/60 text-amber-200'}">${st.diff}</span>
+                </div>
+                <div class="text-[11px] text-slate-400">
+                    首領：<span class="text-rose-300 font-bold">${st.bossName}</span> ｜ 獎勵：🪙${st.goldReward} ${!cleared ? `｜ 首通 💎${st.firstGems}` : '｜ ✅已首通'}
+                </div>
+            </div>
+            <button ${!unlocked ? 'disabled' : ''} onclick="startBattle(${st.id})" class="pixel-btn px-3.5 py-2.5 rounded-xl font-black text-xs shrink-0 ${unlocked ? 'bg-gradient-to-r from-sky-600 to-blue-600 text-white shadow-md' : 'bg-slate-800 text-slate-500 cursor-not-allowed'}">
+                ${unlocked ? '出擊 ⚔️' : '🔒 未解鎖'}
+            </button>
+        `;
+        list.appendChild(card);
+    });
+}
+
+function renderHangarUI() {
+    const sId = saveData.currentShipId;
+    const stats = getShipTotalStats(sId);
+    const cfg = stats.cfg;
+    const owned = stats.owned;
+
+    if (selectedSlotIndex >= cfg.hardpoints.length) selectedSlotIndex = 0;
+
+    const badge = document.getElementById('hangar-ship-badge');
+    badge.className = `text-[10px] px-1.5 py-0.5 rounded badge-${cfg.rarity}`;
+    badge.textContent = `${cfg.rarity}級`;
+    document.getElementById('hangar-ship-title').textContent = cfg.name;
+    document.getElementById('hangar-ship-lv').textContent = `Lv.${owned.level} (裝甲${stats.maxHp} / 護盾${stats.maxShield})`;
+
+    const upBtn = document.getElementById('btn-upgrade-ship');
+    upBtn.textContent = `強化機體 🪙${stats.upgradeCost}`;
+
+    // 渲染藍圖上的互動砲口熱點
+    const overlay = document.getElementById('hangar-hardpoint-overlay');
+    overlay.innerHTML = '';
+    const centerX = 160, centerY = 128;
+    cfg.hardpoints.forEach((hp, idx) => {
+        const wUid = owned.equipped[idx];
+        const wpn = wUid ? saveData.weapons.find(w => w.uid === wUid) : null;
+        const pctX = ((centerX + hp.ox * 1.45) / 320) * 100;
+        const pctY = ((centerY + hp.oy * 1.45) / 176) * 100;
+
+        const dot = document.createElement('button');
+        dot.style.left = `${pctX}%`;
+        dot.style.top = `${pctY}%`;
+        dot.className = `pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2 w-6 h-6 rounded-full border-2 flex items-center justify-center text-[10px] font-black transition-all ${idx === selectedSlotIndex ? 'slot-active bg-sky-500 text-slate-950 scale-110 z-10' : wpn ? 'border-amber-400 bg-slate-900/90 text-amber-300' : 'border-slate-500 bg-slate-950/80 text-slate-400'}`;
+        dot.textContent = idx + 1;
+        dot.onclick = () => {
+            selectedSlotIndex = idx;
+            renderHangarUI();
+        };
+        overlay.appendChild(dot);
+    });
+
+    // 渲染砲口槽位按鈕列
+    const slotBtns = document.getElementById('hangar-slot-buttons');
+    slotBtns.innerHTML = '';
+    cfg.hardpoints.forEach((hp, idx) => {
+        const wUid = owned.equipped[idx];
+        const wpn = wUid ? saveData.weapons.find(w => w.uid === wUid) : null;
+        const arch = wpn ? WEAPON_ARCHETYPES[wpn.archId] : null;
+        const isSel = idx === selectedSlotIndex;
+
+        const btn = document.createElement('div');
+        btn.onclick = () => { selectedSlotIndex = idx; renderHangarUI(); };
+        btn.className = `p-2 rounded-lg border cursor-pointer transition-all ${isSel ? 'slot-active bg-sky-950/60' : 'border-slate-700 bg-slate-900/80'}`;
+        btn.innerHTML = `
+            <div class="flex items-center justify-between text-[10px]">
+                <span class="font-bold text-slate-400">#${idx + 1} ${hp.label}</span>
+                ${wpn ? `<button onclick="event.stopPropagation(); unequipSlot(${idx})" class="text-rose-400 hover:text-rose-300 font-bold">卸下</button>` : '<span class="text-slate-600">空槽</span>'}
+            </div>
+            <div class="text-xs font-black truncate mt-0.5 ${wpn ? 'text-white' : 'text-slate-500'}">
+                ${wpn ? `${arch.icon} ${wpn.rarity}·${arch.name}` : '＋ 點擊下方裝備'}
+            </div>
+        `;
+        slotBtns.appendChild(btn);
+    });
+
+    // 渲染已擁有戰機橫向選擇列
+    const shipSel = document.getElementById('hangar-ship-selector');
+    shipSel.innerHTML = '';
+    Object.keys(SHIP_CONFIGS).forEach(id => {
+        const c = SHIP_CONFIGS[id];
+        const isOwned = !!saveData.ownedShips[id];
+        const isCurrent = id === sId;
+        const item = document.createElement('button');
+        item.disabled = !isOwned;
+        item.onclick = () => {
+            saveData.currentShipId = id;
+            selectedSlotIndex = 0;
+            hangarPreviewBullets = [];
+            saveGameData();
+            refreshAllLobbyUI();
+        };
+        item.className = `shrink-0 px-2.5 py-2 rounded-xl border text-left transition-all ${isCurrent ? 'border-sky-400 bg-sky-950/60' : isOwned ? `rarity-${c.rarity}` : 'border-slate-800 bg-slate-950/60 opacity-45'}`;
+        item.innerHTML = `
+            <div class="flex items-center gap-1">
+                <span class="text-[9px] px-1 rounded badge-${c.rarity}">${c.rarity}</span>
+                <span class="text-xs font-black text-white">${c.name}</span>
+            </div>
+            <div class="text-[10px] text-slate-300 mt-0.5">${isOwned ? `砲口數：${c.hardpoints.length} 門` : '🔒 研發池解鎖'}</div>
+        `;
+        shipSel.appendChild(item);
+    });
+
+    // 渲染武器砲台庫存列表
+    const wpnList = document.getElementById('hangar-weapon-list');
+    wpnList.innerHTML = '';
+
+    // 找出目前戰機所有已裝備的武器 UID 對照表
+    const equippedMap = {};
+    owned.equipped.forEach((uid, sIdx) => { if (uid) equippedMap[uid] = sIdx; });
+
+    const sortedWeapons = [...saveData.weapons].sort((a, b) => {
+        const rDiff = RARITY_ORDER[b.rarity] - RARITY_ORDER[a.rarity];
+        return rDiff !== 0 ? rDiff : b.level - a.level;
+    });
+
+    sortedWeapons.forEach(wpn => {
+        const st = getWeaponStats(wpn);
+        const equippedSlot = equippedMap[wpn.uid];
+        const isEquipped = equippedSlot !== undefined;
+
+        const row = document.createElement('div');
+        row.className = `p-2.5 rounded-xl border flex items-center justify-between gap-2 rarity-${wpn.rarity}`;
+        row.innerHTML = `
+            <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-1.5">
+                    <span class="text-[10px] px-1.5 py-0.5 rounded badge-${wpn.rarity}">${wpn.rarity}</span>
+                    <span class="text-xs font-black text-white truncate">${st.arch.icon} ${st.arch.name} Lv.${wpn.level}</span>
+                    ${isEquipped ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-600 text-white font-bold">砲口#${equippedSlot + 1}</span>` : ''}
+                </div>
+                <div class="text-[11px] text-slate-300 mt-0.5">
+                    單發傷害：<span class="text-amber-300 font-bold">${st.dmg}</span> ｜ 射速：${(1 / st.rate).toFixed(1)}/秒 ｜ ${st.arch.desc}
+                </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+                <button onclick="upgradeWeapon('${wpn.uid}')" class="pixel-btn px-2 py-1.5 rounded-lg bg-amber-600/90 hover:bg-amber-500 text-white text-[10px] font-bold">
+                    強化<br>🪙${st.upgradeCost}
+                </button>
+                <button onclick="equipWeaponToSelectedSlot('${wpn.uid}')" class="pixel-btn px-2.5 py-2 rounded-lg ${isEquipped && equippedSlot === selectedSlotIndex ? 'bg-slate-700 text-slate-300' : 'bg-emerald-600 hover:bg-emerald-500 text-white'} text-xs font-black">
+                    ${isEquipped && equippedSlot === selectedSlotIndex ? '已裝配' : `裝入#${selectedSlotIndex + 1}`}
+                </button>
+            </div>
+        `;
+        wpnList.appendChild(row);
+    });
+}
+
+// 裝備武器至目前選取的砲口槽位（若該武器已裝在別的砲口，則自動交換或移動）
+function equipWeaponToSelectedSlot(wpnUid) {
+    const owned = saveData.ownedShips[saveData.currentShipId];
+    const cfg = SHIP_CONFIGS[saveData.currentShipId];
+    while (owned.equipped.length < cfg.hardpoints.length) owned.equipped.push(null);
+
+    const prevSlot = owned.equipped.indexOf(wpnUid);
+    const targetPrevWpn = owned.equipped[selectedSlotIndex] || null;
+    const targetSlotLabel = selectedSlotIndex + 1;
+
+    if (prevSlot !== -1) {
+        owned.equipped[prevSlot] = targetPrevWpn;
+    }
+    owned.equipped[selectedSlotIndex] = wpnUid;
+
+    // 自動將選取游標移往下一格空砲口，方便連續裝備
+    const nextEmpty = owned.equipped.findIndex(u => !u);
+    if (nextEmpty !== -1) selectedSlotIndex = nextEmpty;
+
+    saveGameData();
+    SoundFX.equip();
+    renderHangarUI();
+    showToast(`已將砲台裝入砲口 #${targetSlotLabel}`);
+}
+
+function unequipSlot(slotIdx) {
+    const owned = saveData.ownedShips[saveData.currentShipId];
+    owned.equipped[slotIdx] = null;
+    selectedSlotIndex = slotIdx;
+    saveGameData();
+    SoundFX.click();
+    renderHangarUI();
+}
+
+function unequipAllWeapons() {
+    const owned = saveData.ownedShips[saveData.currentShipId];
+    owned.equipped = owned.equipped.map(() => null);
+    selectedSlotIndex = 0;
+    saveGameData();
+    SoundFX.click();
+    renderHangarUI();
+    showToast('已卸下所有砲台');
+}
+
+function autoEquipBestWeapons() {
+    const owned = saveData.ownedShips[saveData.currentShipId];
+    const cfg = SHIP_CONFIGS[saveData.currentShipId];
+    const sorted = [...saveData.weapons].sort((a, b) => getWeaponStats(b).dmg - getWeaponStats(a).dmg);
+    owned.equipped = cfg.hardpoints.map((_, idx) => (sorted[idx] ? sorted[idx].uid : null));
+    saveGameData();
+    SoundFX.equip();
+    refreshAllLobbyUI();
+    showToast('⚡ 已為所有砲口裝配最強武器！');
+}
+
+function upgradeCurrentShip() {
+    const stats = getShipTotalStats(saveData.currentShipId);
+    if (saveData.gold < stats.upgradeCost) {
+        showToast('星際金幣不足！前往關卡擊毀敵機賺取金幣');
+        return;
+    }
+    saveData.gold -= stats.upgradeCost;
+    saveData.ownedShips[saveData.currentShipId].level += 1;
+    saveGameData();
+    SoundFX.equip();
+    refreshAllLobbyUI();
+    showToast(`🚀 ${stats.cfg.name} 強化至 Lv.${saveData.ownedShips[saveData.currentShipId].level}！`);
+}
+
+function upgradeWeapon(uid) {
+    const wpn = saveData.weapons.find(w => w.uid === uid);
+    if (!wpn) return;
+    const st = getWeaponStats(wpn);
+    if (saveData.gold < st.upgradeCost) {
+        showToast('星際金幣不足！');
+        return;
+    }
+    saveData.gold -= st.upgradeCost;
+    wpn.level += 1;
+    saveGameData();
+    SoundFX.equip();
+    refreshAllLobbyUI();
+    showToast(`🔫 ${st.arch.name} 強化至 Lv.${wpn.level}！`);
+}
+
+function salvageDuplicateCWeapons() {
+    const allEquippedUids = new Set();
+    Object.values(saveData.ownedShips).forEach(s => s.equipped.forEach(u => { if (u) allEquippedUids.add(u); }));
+
+    const removable = saveData.weapons.filter(w => w.rarity === 'C' && !allEquippedUids.has(w.uid));
+    if (removable.length <= 1) {
+        showToast('沒有多餘未裝備的 C 級武器可分解');
+        return;
+    }
+    const toRemove = removable.slice(1);
+    const removeSet = new Set(toRemove.map(w => w.uid));
+    saveData.weapons = saveData.weapons.filter(w => !removeSet.has(w.uid));
+    const gain = toRemove.length * 45;
+    saveData.gold += gain;
+    saveGameData();
+    refreshAllLobbyUI();
+    showToast(`♻️ 分解了 ${toRemove.length} 座 C 級砲台，獲得 🪙${gain}`);
+}
+
+/**
+ * 機庫藍圖即時試射循環（讓玩家在改裝砲口時即時看見每一個砲口的實彈彈幕）
+ */
+let lastPreviewTime = performance.now();
+function hangarPreviewLoop(now) {
+    const dt = Math.min(0.05, (now - lastPreviewTime) / 1000);
+    lastPreviewTime = now;
+
+    if (activeTab === 'hangar' && gameState === 'LOBBY') {
+        const canvas = document.getElementById('hangar-preview-canvas');
+        const pCtx = canvas.getContext('2d');
+        pCtx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // 網格背景
+        pCtx.strokeStyle = 'rgba(56, 189, 248, 0.08)';
+        pCtx.lineWidth = 1;
+        for (let x = 0; x < 320; x += 16) { pCtx.beginPath(); pCtx.moveTo(x, 0); pCtx.lineTo(x, 176); pCtx.stroke(); }
+        for (let y = 0; y < 176; y += 16) { pCtx.beginPath(); pCtx.moveTo(0, y); pCtx.lineTo(320, y); pCtx.stroke(); }
+
+        const sId = saveData.currentShipId;
+        const cfg = SHIP_CONFIGS[sId];
+        const owned = saveData.ownedShips[sId];
+        const shipX = 160, shipY = 128;
+
+        // 依照各砲口所裝武器發射預覽子彈
+        cfg.hardpoints.forEach((hp, idx) => {
+            const wUid = owned.equipped[idx];
+            if (!wUid) return;
+            const wpn = saveData.weapons.find(w => w.uid === wUid);
+            if (!wpn) return;
+            const st = getWeaponStats(wpn);
+
+            hangarPreviewTimers[idx] = (hangarPreviewTimers[idx] || 0) - dt;
+            if (hangarPreviewTimers[idx] <= 0) {
+                hangarPreviewTimers[idx] = st.rate;
+                const bx = shipX + hp.ox * 1.45;
+                const by = shipY + hp.oy * 1.45;
+                if (st.arch.type === 'spread') {
+                    [-0.22, 0, 0.22].forEach(ang => {
+                        hangarPreviewBullets.push({ x: bx, y: by, vx: Math.sin(ang) * 260, vy: -Math.cos(ang) * 260, color: st.arch.color, w: 4, h: 8 });
+                    });
+                } else if (st.arch.type === 'dual') {
+                    hangarPreviewBullets.push({ x: bx - 3, y: by, vx: 0, vy: -300, color: st.arch.color, w: 3, h: 10 });
+                    hangarPreviewBullets.push({ x: bx + 3, y: by, vx: 0, vy: -300, color: st.arch.color, w: 3, h: 10 });
+                } else {
+                    hangarPreviewBullets.push({ x: bx, y: by, vx: 0, vy: -290, color: st.arch.color, w: st.arch.type === 'pierce' ? 4 : 5, h: st.arch.type === 'pierce' ? 14 : 9 });
+                }
+            }
+        });
+
+        for (let i = hangarPreviewBullets.length - 1; i >= 0; i--) {
+            const b = hangarPreviewBullets[i];
+            b.x += b.vx * dt;
+            b.y += b.vy * dt;
+            if (b.y < -15) {
+                hangarPreviewBullets.splice(i, 1);
+                continue;
+            }
+            pCtx.fillStyle = b.color;
+            pCtx.fillRect(b.x - b.w / 2, b.y - b.h / 2, b.w, b.h);
+        }
+
+        const sp = getShipSprite(sId, 1.85);
+        if (sp) pCtx.drawImage(sp, shipX - sp.width / 2, shipY - sp.height / 2);
+    }
+    requestAnimationFrame(hangarPreviewLoop);
+}
+
+/**
+ * ============================================================================
+ * 5. 雙池研發抽獎系統（低機率 S/SS + 大保底機制）
+ * ============================================================================
+ */
+function setGachaPool(pool) {
+    currentGachaPool = pool;
+    const sBtn = document.getElementById('gacha-pool-ship-btn');
+    const wBtn = document.getElementById('gacha-pool-weapon-btn');
+    if (pool === 'ship') {
+        sBtn.className = 'py-2 rounded-lg text-xs font-black bg-sky-600 text-white';
+        wBtn.className = 'py-2 rounded-lg text-xs font-black text-slate-400 hover:text-white';
+    } else {
+        wBtn.className = 'py-2 rounded-lg text-xs font-black bg-indigo-600 text-white';
+        sBtn.className = 'py-2 rounded-lg text-xs font-black text-slate-400 hover:text-white';
+    }
+    document.getElementById('gacha-results-box').classList.add('hidden');
+    renderGachaUI();
+}
+
+function renderGachaUI() {
+    if (currentGachaPool === 'ship') {
+        document.getElementById('gacha-pool-tag').textContent = 'S級 9砲口天啟終焉號 UP';
+        document.getElementById('gacha-pool-title').textContent = '星際重工・戰機研發中心';
+        document.getElementById('gacha-pool-desc').textContent = '研發多砲口高階戰機！重複獲得戰機將自動轉化為強化金幣。';
+        document.getElementById('gacha-pity-text').textContent = `距離保底 S 級戰機還差 ${50 - saveData.shipPity} 抽`;
+        document.getElementById('gacha-rates-text').textContent = '機率公示：S級 1.2% ｜ A級 6.8% ｜ B級 24.0% ｜ C級 68.0%';
+        document.getElementById('cost-pull-1').textContent = '💎 120';
+        document.getElementById('cost-pull-10').textContent = '💎 1080';
+    } else {
+        document.getElementById('gacha-pool-tag').textContent = 'SS級 神話浮遊磁軌炮 UP';
+        document.getElementById('gacha-pool-title').textContent = '銀河軍火庫・砲台研發中心';
+        document.getElementById('gacha-pool-desc').textContent = '抽取 C ~ SS 五階強弱分明的武器砲台，自由裝配至戰機各砲口！';
+        document.getElementById('gacha-pity-text').textContent = `距離保底 S 級以上砲台還差 ${40 - saveData.weaponPity} 抽`;
+        document.getElementById('gacha-rates-text').textContent = '機率公示：SS級 0.5% ｜ S級 3.0% ｜ A級 10.5% ｜ B級 26.0% ｜ C級 60.0%';
+        document.getElementById('cost-pull-1').textContent = '💎 100';
+        document.getElementById('cost-pull-10').textContent = '💎 900';
+    }
+}
+
+function doGachaPull(count) {
+    const unitCost = currentGachaPool === 'ship' ? 120 : 100;
+    const totalCost = count === 10 ? unitCost * 9 : unitCost;
+
+    if (saveData.gems < totalCost) {
+        showToast(`鑽石不足（需要 💎${totalCost}）！挑戰新關卡可獲首通鑽石`);
+        return;
+    }
+    saveData.gems -= totalCost;
+
+    const results = [];
+    for (let i = 0; i < count; i++) {
+        if (currentGachaPool === 'ship') {
+            saveData.shipPity++;
+            let rarity = 'C';
+            const r = Math.random() * 100;
+            if (saveData.shipPity >= 50 || r < 1.2) { rarity = 'S'; saveData.shipPity = 0; }
+            else if (r < 8.0) rarity = 'A';
+            else if (r < 32.0) rarity = 'B';
+
+            const poolShips = Object.values(SHIP_CONFIGS).filter(s => s.rarity === rarity);
+            const chosen = poolShips[Math.floor(Math.random() * poolShips.length)];
+            const alreadyOwned = !!saveData.ownedShips[chosen.id];
+            let dupGold = 0;
+            if (alreadyOwned) {
+                dupGold = RARITY_ORDER[rarity] * 120;
+                saveData.gold += dupGold;
+            } else {
+                saveData.ownedShips[chosen.id] = { level: 1, equipped: [] };
+            }
+            results.push({ rarity, title: chosen.name, sub: alreadyOwned ? `重複轉化 🪙+${dupGold}` : `新戰機！${chosen.hardpoints.length} 砲口` });
+        } else {
+            saveData.weaponPity++;
+            let rarity = 'C';
+            const r = Math.random() * 100;
+            if (saveData.weaponPity >= 40) {
+                rarity = r < 15 ? 'SS' : 'S';
+                saveData.weaponPity = 0;
+            } else if (r < 0.5) { rarity = 'SS'; saveData.weaponPity = 0; }
+            else if (r < 3.5) { rarity = 'S'; saveData.weaponPity = 0; }
+            else if (r < 14.0) rarity = 'A';
+            else if (r < 40.0) rarity = 'B';
+
+            const archKeys = Object.keys(WEAPON_ARCHETYPES);
+            const archId = archKeys[Math.floor(Math.random() * archKeys.length)];
+            const arch = WEAPON_ARCHETYPES[archId];
+            const newWpn = {
+                uid: `wpn_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+                archId, rarity, level: 1
+            };
+            saveData.weapons.push(newWpn);
+            const st = getWeaponStats(newWpn);
+            results.push({ rarity, title: `${arch.icon} ${arch.name}`, sub: `單發傷害 ${st.dmg}` });
+        }
+    }
+
+    saveGameData();
+    refreshAllLobbyUI();
+
+    const hasHighRarity = results.some(r => r.rarity === 'S' || r.rarity === 'SS' || r.rarity === 'A');
+    SoundFX.gacha(hasHighRarity);
+
+    const box = document.getElementById('gacha-results-box');
+    const grid = document.getElementById('gacha-results-grid');
+    grid.innerHTML = '';
+    results.forEach(res => {
+        const card = document.createElement('div');
+        card.className = `p-2 rounded-lg border rarity-${res.rarity}`;
+        card.innerHTML = `
+            <div class="flex items-center gap-1">
+                <span class="text-[9px] px-1 rounded badge-${res.rarity}">${res.rarity}</span>
+                <span class="text-xs font-black text-white truncate">${res.title}</span>
+            </div>
+            <div class="text-[10px] text-slate-300 mt-0.5">${res.sub}</div>
+        `;
+        grid.appendChild(card);
+    });
+    box.classList.remove('hidden');
+}
+
+/**
+ * 存檔匯出 / 匯入 / 重置
+ */
+function exportSaveCode() {
+    const code = btoa(unescape(encodeURIComponent(JSON.stringify(saveData))));
+    const textarea = document.getElementById('save-code-io');
+    textarea.value = code;
+    textarea.select();
+    document.execCommand('copy');
+    showToast('📤 存檔代碼已產生並複製到剪貼簿！');
+}
+
+function importSaveCode() {
+    const raw = document.getElementById('save-code-io').value.trim();
+    if (!raw) {
+        showToast('請先貼上存檔代碼');
+        return;
+    }
+    try {
+        const decoded = JSON.parse(decodeURIComponent(escape(atob(raw))));
+        if (!decoded.ownedShips || !decoded.weapons) throw new Error('格式不符');
+        saveData = decoded;
+        saveGameData();
+        refreshAllLobbyUI();
+        showToast('📥 存檔還原成功！');
+    } catch (e) {
+        showToast('❌ 存檔代碼無效或已損毀');
+    }
+}
+
+function handleResetSaveClick() {
+    const btn = document.getElementById('btn-reset-save');
+    if (!resetConfirmStep) {
+        resetConfirmStep = true;
+        btn.textContent = '⚠️ 確定要清空一切嗎？再次點擊立即重置';
+        setTimeout(() => {
+            resetConfirmStep = false;
+            btn.textContent = '重置所有存檔進度（需連點兩次確認）';
+        }, 3500);
+    } else {
+        saveData = createDefaultSave();
+        saveGameData();
+        resetConfirmStep = false;
+        btn.textContent = '重置所有存檔進度（需連點兩次確認）';
+        refreshAllLobbyUI();
+        showToast('已重置為初始存檔狀態');
+    }
+}
+
+/**
+ * ============================================================================
+ * 6. 縱向彈幕射擊戰鬥引擎（支持手機滑動拖曳 + WASD + 多波敵軍 + Boss 雙階段）
+ * ============================================================================
+ */
+const canvas = document.getElementById('game-canvas');
+const ctx = canvas.getContext('2d');
+const GAME_W = 360;
+const GAME_H = 640;
+canvas.width = GAME_W;
+canvas.height = GAME_H;
+
+let gameState = 'LOBBY'; // LOBBY, PLAYING, PAUSED, LEVELUP, RESULT
+let selectedStageId = 1;
+let player = null;
+let bullets = [];
+let enemies = [];
+let enemyBullets = [];
+let gems = [];
+let particles = [];
+let boss = null;
+let screenShake = 0;
+
+let waveIndex = 1;
+let waveTimer = 0;
+let spawnTimer = 0;
+let battleKills = 0;
+let battleGoldEarned = 0;
+let enemyUidCounter = 1;
+
+// 深空多層視差星雲與星塵
+let nebulae = Array.from({ length: 5 }, (_, i) => ({
+    x: Math.random() * GAME_W,
+    y: (GAME_H / 5) * i,
+    r: 85 + Math.random() * 85,
+    speed: 14 + Math.random() * 12
+}));
+let stars = Array.from({ length: 90 }, () => {
+    const layer = Math.random();
+    return {
+        x: Math.random() * GAME_W,
+        y: Math.random() * GAME_H,
+        size: layer < 0.2 ? 2.5 : layer < 0.55 ? 1.5 : 1,
+        speed: 35 + layer * 150,
+        alpha: 0.35 + layer * 0.65
+    };
+});
+
+// 鍵盤與手機觸控狀態
+const keys = {};
+window.addEventListener('keydown', e => {
+    keys[e.code] = true;
+    if (e.code === 'ShiftLeft' || e.code === 'KeyK') triggerOverdriveBomb();
+    if (e.code === 'KeyP' && (gameState === 'PLAYING' || gameState === 'PAUSED')) togglePauseBattle();
+});
+window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+// 手機觸控相對位移拖曳（手指不遮擋戰機）
+let touchActive = false;
+let lastTouchX = 0, lastTouchY = 0;
+
+canvas.addEventListener('touchstart', e => {
+    if (gameState !== 'PLAYING' || !player) return;
+    e.preventDefault();
+    const t = e.touches[0];
+    touchActive = true;
+    lastTouchX = t.clientX;
+    lastTouchY = t.clientY;
+}, { passive: false });
+
+canvas.addEventListener('touchmove', e => {
+    if (!touchActive || gameState !== 'PLAYING' || !player) return;
+    e.preventDefault();
+    const t = e.touches[0];
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = GAME_W / rect.width;
+    const scaleY = GAME_H / rect.height;
+    const dx = (t.clientX - lastTouchX) * scaleX;
+    const dy = (t.clientY - lastTouchY) * scaleY;
+    lastTouchX = t.clientX;
+    lastTouchY = t.clientY;
+
+    player.x = Math.max(18, Math.min(GAME_W - 18, player.x + dx));
+    player.y = Math.max(24, Math.min(GAME_H - 24, player.y + dy));
+}, { passive: false });
+
+canvas.addEventListener('touchend', () => { touchActive = false; });
+
+function startBattle(stageId) {
+    SoundFX.click();
+    selectedStageId = stageId;
+    const st = STAGES[stageId - 1];
+    const shipStats = getShipTotalStats(saveData.currentShipId);
+
+    // 組裝玩家戰機與各砲口武器實例
+    const mountedWeapons = shipStats.cfg.hardpoints.map((hp, idx) => {
+        const wUid = shipStats.owned.equipped[idx];
+        const wpn = wUid ? saveData.weapons.find(w => w.uid === wUid) : null;
+        return wpn ? { hp, stats: getWeaponStats(wpn), cooldown: 0 } : null;
+    }).filter(Boolean);
+
+    player = {
+        x: GAME_W / 2,
+        y: GAME_H - 95,
+        cfg: shipStats.cfg,
+        hp: shipStats.maxHp,
+        maxHp: shipStats.maxHp,
+        shield: shipStats.maxShield,
+        maxShield: shipStats.maxShield,
+        shieldDelay: 0,
+        speed: shipStats.cfg.speed,
+        invuln: 1.5,
+        bomb: 100,
+        lv: 1,
+        exp: 0,
+        nextExp: 35,
+        dmgMult: 1.0,
+        rateMult: 1.0,
+        extraStreams: 0,
+        drones: 0,
+        droneAngle: 0,
+        bonusMissiles: 0,
+        missileTimer: 0,
+        mountedWeapons
+    };
+
+    bullets = [];
+    enemies = [];
+    enemyBullets = [];
+    gems = [];
+    particles = [];
+    boss = null;
+    waveIndex = 1;
+    waveTimer = 0;
+    spawnTimer = 0.5;
+    battleKills = 0;
+    battleGoldEarned = 0;
+    gameState = 'PLAYING';
+
+    document.getElementById('lobby-view').classList.add('hidden');
+    document.getElementById('battle-view').classList.remove('hidden');
+    document.getElementById('hud-boss-box').classList.add('hidden');
+    document.getElementById('levelup-modal').classList.add('hidden');
+    document.getElementById('pause-modal').classList.add('hidden');
+    document.getElementById('result-modal').classList.add('hidden');
+    document.getElementById('hud-stage-title').textContent = `${st.code} ${st.name}`;
+
+    updateBattleHUD();
+}
+
+function firePlayerMountedWeapons(dt) {
+    player.mountedWeapons.forEach(mw => {
+        mw.cooldown -= dt;
+        if (mw.cooldown <= 0) {
+            mw.cooldown = mw.stats.rate / player.rateMult;
+            const bx = player.x + mw.hp.ox;
+            const by = player.y + mw.hp.oy;
+            const dmg = mw.stats.dmg * player.dmgMult;
+            const arch = mw.stats.arch;
+            SoundFX.shoot(arch.type);
+
+            if (arch.type === 'spread') {
+                const count = 3 + player.extraStreams;
+                for (let k = 0; k < count; k++) {
+                    const ang = -0.28 + (0.56 / Math.max(1, count - 1)) * k;
+                    bullets.push({
+                        x: bx, y: by,
+                        vx: Math.sin(ang) * arch.speed, vy: -Math.cos(ang) * arch.speed,
+                        w: 5, h: 9, dmg: dmg * 0.85, color: arch.color,
+                        homing: false, pierce: 0, splash: 0, hitIds: new Set()
+                    });
+                }
+            } else if (arch.type === 'dual') {
+                const streams = 2 + player.extraStreams;
+                for (let k = 0; k < streams; k++) {
+                    const offset = (k - (streams - 1) / 2) * 6;
+                    bullets.push({
+                        x: bx + offset, y: by, vx: 0, vy: -arch.speed,
+                        w: 4, h: 11, dmg: dmg * 0.85, color: arch.color,
+                        homing: false, pierce: 0, splash: 0, hitIds: new Set()
+                    });
+                }
+            } else {
+                const streams = 1 + player.extraStreams;
+                for (let k = 0; k < streams; k++) {
+                    const offset = (k - (streams - 1) / 2) * 7;
+                    bullets.push({
+                        x: bx + offset, y: by, vx: 0, vy: -arch.speed,
+                        w: arch.type === 'pierce' ? 5 : 6,
+                        h: arch.type === 'pierce' ? 16 : 11,
+                        dmg, color: arch.color,
+                        homing: arch.type === 'homing',
+                        pierce: arch.type === 'pierce' ? 2 : 0,
+                        splash: arch.type === 'splash' ? 38 : 0,
+                        hitIds: new Set()
+                    });
+                }
+            }
+        }
+    });
+}
+
+function spawnEnemyWave(dt) {
+    const st = STAGES[selectedStageId - 1];
+    if (boss) return;
+
+    waveTimer += dt;
+    spawnTimer -= dt;
+
+    if (waveIndex <= 3) {
+        if (spawnTimer <= 0) {
+            spawnTimer = Math.max(0.45, 1.35 - waveIndex * 0.2 - selectedStageId * 0.05);
+            const roll = Math.random();
+            let type = 'scout';
+            if (roll < 0.22) type = 'cruiser';
+            else if (roll < 0.5) type = 'bomber';
+            else if (roll < 0.76) type = 'interceptor';
+
+            const baseHpMap = { scout: 26, interceptor: 34, bomber: 58, cruiser: 95 };
+            const speedMap = { scout: 95, interceptor: 145, bomber: 65, cruiser: 50 };
+            const radiusMap = { scout: 16, interceptor: 17, bomber: 20, cruiser: 24 };
+
+            enemies.push({
+                uid: enemyUidCounter++,
+                sprite: type,
+                x: 28 + Math.random() * (GAME_W - 56),
+                y: -25,
+                vx: type === 'interceptor' ? (Math.random() < 0.5 ? -65 : 65) : 0,
+                vy: speedMap[type],
+                hp: Math.round(baseHpMap[type] * st.enemyHpMult * (1 + (waveIndex - 1) * 0.25)),
+                maxHp: Math.round(baseHpMap[type] * st.enemyHpMult * (1 + (waveIndex - 1) * 0.25)),
+                radius: radiusMap[type],
+                shootTimer: 0.9 + Math.random() * 1.1,
+                hitFlash: 0,
+                dead: false
+            });
+        }
+
+        if (waveTimer >= 16) {
+            waveTimer = 0;
+            waveIndex++;
+            if (waveIndex > 3) {
+                spawnStageBoss();
+            }
+        }
+    }
+}
+
+function spawnStageBoss() {
+    const st = STAGES[selectedStageId - 1];
+    const totalHp = Math.round(680 * st.enemyHpMult);
+    boss = {
+        x: GAME_W / 2,
+        y: -60,
+        targetY: 95,
+        vx: 55,
+        hp: totalHp,
+        maxHp: totalHp,
+        radius: 44,
+        shootTimer: 1.2,
+        patternIdx: 0,
+        phase2: false,
+        hitFlash: 0
+    };
+    document.getElementById('hud-boss-box').classList.remove('hidden');
+    document.getElementById('hud-boss-name').textContent = `⚠️ ${st.bossName}`;
+}
+
+function updateBattle(dt) {
+    if (gameState !== 'PLAYING' || !player) return;
+
+    nebulae.forEach(n => {
+        n.y += n.speed * dt;
+        if (n.y - n.r > GAME_H) { n.y = -n.r; n.x = Math.random() * GAME_W; }
+    });
+
+    stars.forEach(s => {
+        s.y += s.speed * dt;
+        if (s.y > GAME_H) { s.y = 0; s.x = Math.random() * GAME_W; }
+    });
+
+    if (screenShake > 0) screenShake = Math.max(0, screenShake - dt * 40);
+
+    // 鍵盤 WASD 移動
+    let mx = 0, my = 0;
+    if (keys['KeyW'] || keys['ArrowUp']) my -= 1;
+    if (keys['KeyS'] || keys['ArrowDown']) my += 1;
+    if (keys['KeyA'] || keys['ArrowLeft']) mx -= 1;
+    if (keys['KeyD'] || keys['ArrowRight']) mx += 1;
+    if (mx !== 0 || my !== 0) {
+        const len = Math.hypot(mx, my);
+        player.x = Math.max(18, Math.min(GAME_W - 18, player.x + (mx / len) * player.speed * dt));
+        player.y = Math.max(24, Math.min(GAME_H - 24, player.y + (my / len) * player.speed * dt));
+    }
+
+    if (player.invuln > 0) player.invuln -= dt;
+    if (player.shieldDelay > 0) player.shieldDelay -= dt;
+    else if (player.shield < player.maxShield) player.shield = Math.min(player.maxShield, player.shield + 4 * dt);
+    player.bomb = Math.min(100, player.bomb + 3.2 * dt);
+    player.droneAngle += dt * 3.5;
+
+    // 引擎推進器動態尾焰
+    if (Math.random() < 0.8) {
+        particles.push({
+            x: player.x + (Math.random() - 0.5) * 8,
+            y: player.y + 22,
+            vx: (Math.random() - 0.5) * 18,
+            vy: 115 + Math.random() * 60,
+            size: Math.random() < 0.5 ? 3 : 2,
+            color: Math.random() < 0.5 ? '#38bdf8' : '#facc15',
+            life: 0.18
+        });
+    }
+
+    firePlayerMountedWeapons(dt);
+
+    // 外掛追蹤飛彈巢
+    if (player.bonusMissiles > 0) {
+        player.missileTimer -= dt;
+        if (player.missileTimer <= 0) {
+            player.missileTimer = 1.25;
+            for (let i = 0; i < player.bonusMissiles; i++) {
+                bullets.push({
+                    x: player.x + (i % 2 === 0 ? -15 : 15), y: player.y,
+                    vx: (i % 2 === 0 ? -110 : 110), vy: -210,
+                    w: 6, h: 10, dmg: 16 * player.dmgMult, color: '#f43f5e',
+                    homing: true, pierce: 0, splash: 32, hitIds: new Set()
+                });
+            }
+        }
+    }
+
+    // 更新玩家子彈位移、追蹤轉向與碰撞判定
+    for (let i = bullets.length - 1; i >= 0; i--) {
+        const b = bullets[i];
+
+        if (b.homing) {
+            let target = boss;
+            let minDist = boss ? Math.hypot(boss.x - b.x, boss.y - b.y) : 9999;
+            enemies.forEach(e => {
+                if (e.dead) return;
+                const d = Math.hypot(e.x - b.x, e.y - b.y);
+                if (d < minDist) { minDist = d; target = e; }
+            });
+            if (target) {
+                const desired = Math.atan2(target.y - b.y, target.x - b.x);
+                const cur = Math.atan2(b.vy, b.vx);
+                let diff = desired - cur;
+                while (diff > Math.PI) diff -= Math.PI * 2;
+                while (diff < -Math.PI) diff += Math.PI * 2;
+                const nextAng = cur + Math.max(-6 * dt, Math.min(6 * dt, diff));
+                const spd = Math.min(460, Math.hypot(b.vx, b.vy) + 320 * dt);
+                b.vx = Math.cos(nextAng) * spd;
+                b.vy = Math.sin(nextAng) * spd;
+            }
+            if (Math.random() < 0.5) {
+                particles.push({ x: b.x, y: b.y + 4, vx: 0, vy: 40, size: 2, color: '#fb7185', life: 0.16 });
+            }
+        }
+
+        b.x += b.vx * dt;
+        b.y += b.vy * dt;
+
+        if (b.y < -30 || b.y > GAME_H + 30 || b.x < -30 || b.x > GAME_W + 30) {
+            bullets.splice(i, 1);
+            continue;
+        }
+
+        let consumed = false;
+
+        for (let j = 0; j < enemies.length; j++) {
+            const e = enemies[j];
+            if (e.dead || b.hitIds.has(e.uid)) continue;
+            if (Math.hypot(b.x - e.x, b.y - e.y) < e.radius + Math.max(b.w, b.h) * 0.55) {
+                b.hitIds.add(e.uid);
+                damageEnemy(e, b.dmg);
+                createExplosion(b.x, b.y, b.color, 4);
+
+                if (b.splash > 0) {
+                    createExplosion(b.x, b.y, '#fb923c', 7);
+                    enemies.forEach(other => {
+                        if (!other.dead && other.uid !== e.uid && Math.hypot(other.x - b.x, other.y - b.y) <= b.splash) {
+                            damageEnemy(other, b.dmg * 0.55);
+                        }
+                    });
+                }
+
+                if (b.pierce > 0) b.pierce--;
+                else { consumed = true; break; }
+            }
+        }
+
+        if (!consumed && boss && !b.hitIds.has('boss')) {
+            if (Math.hypot(b.x - boss.x, b.y - boss.y) < boss.radius + Math.max(b.w, b.h) * 0.5) {
+                b.hitIds.add('boss');
+                damageBoss(b.dmg);
+                createExplosion(b.x, b.y, b.color, 5);
+                if (b.pierce > 0) b.pierce--;
+                else consumed = true;
+            }
+        }
+
+        if (consumed) bullets.splice(i, 1);
+    }
+
+    spawnEnemyWave(dt);
+
+    // 更新敵機移動與射擊
+    const st = STAGES[selectedStageId - 1];
+    for (let i = enemies.length - 1; i >= 0; i--) {
+        const e = enemies[i];
+        if (e.dead) { enemies.splice(i, 1); continue; }
+        if (e.hitFlash > 0) e.hitFlash -= dt;
+
+        e.x += e.vx * dt;
+        e.y += e.vy * dt;
+        if (e.x < 22 || e.x > GAME_W - 22) e.vx *= -1;
+
+        e.shootTimer -= dt;
+        if (e.shootTimer <= 0 && e.y > 20 && e.y < GAME_H - 120) {
+            const baseDmg = 10 * st.enemyDmgMult;
+            if (e.sprite === 'bomber') {
+                e.shootTimer = 2.1;
+                for (let a = 0; a < 6; a++) {
+                    const ang = (Math.PI * 2 / 6) * a + e.y * 0.02;
+                    enemyBullets.push({ x: e.x, y: e.y, vx: Math.cos(ang) * 145, vy: Math.sin(ang) * 145, r: 4, dmg: baseDmg, color: '#fb923c' });
+                }
+            } else if (e.sprite === 'cruiser') {
+                e.shootTimer = 1.7;
+                const aim = Math.atan2(player.y - e.y, player.x - e.x);
+                [-0.2, 0, 0.2].forEach(off => {
+                    enemyBullets.push({ x: e.x, y: e.y + 10, vx: Math.cos(aim + off) * 185, vy: Math.sin(aim + off) * 185, r: 4.5, dmg: baseDmg * 1.2, color: '#f43f5e' });
+                });
+            } else {
+                e.shootTimer = 1.85;
+                const aim = Math.atan2(player.y - e.y, player.x - e.x);
+                enemyBullets.push({ x: e.x, y: e.y + 8, vx: Math.cos(aim) * 170, vy: Math.sin(aim) * 170, r: 4, dmg: baseDmg, color: '#f43f5e' });
+            }
+        }
+
+        // 敵機撞擊玩家
+        if (Math.hypot(e.x - player.x, e.y - player.y) < e.radius + 10) {
+            damagePlayer(18 * st.enemyDmgMult);
+            damageEnemy(e, 999);
+        }
+
+        if (e.y > GAME_H + 40) enemies.splice(i, 1);
+    }
+
+    // 更新 Boss 行為與雙階段幾何彈幕
+    if (boss) {
+        if (boss.hitFlash > 0) boss.hitFlash -= dt;
+        if (boss.y < boss.targetY) {
+            boss.y += 60 * dt;
+        } else {
+            boss.x += boss.vx * dt;
+            if (boss.x < 55 || boss.x > GAME_W - 55) boss.vx *= -1;
+        }
+
+        if (!boss.phase2 && boss.hp <= boss.maxHp * 0.5) {
+            boss.phase2 = true;
+            screenShake = 12;
+            createExplosion(boss.x, boss.y, '#facc15', 18);
+        }
+
+        boss.shootTimer -= dt;
+        if (boss.shootTimer <= 0 && boss.y >= boss.targetY) {
+            boss.patternIdx = (boss.patternIdx + 1) % 3;
+            boss.shootTimer = boss.phase2 ? 0.95 : 1.35;
+            const bDmg = 13 * st.enemyDmgMult;
+
+            if (boss.patternIdx === 0) {
+                const count = boss.phase2 ? 14 : 9;
+                for (let k = 0; k < count; k++) {
+                    const ang = (Math.PI * 2 / count) * k + boss.x * 0.03;
+                    enemyBullets.push({ x: boss.x, y: boss.y + 16, vx: Math.cos(ang) * 165, vy: Math.sin(ang) * 165, r: 4.5, dmg: bDmg, color: '#facc15' });
+                }
+            } else if (boss.patternIdx === 1) {
+                const aim = Math.atan2(player.y - boss.y, player.x - boss.x);
+                const spread = boss.phase2 ? [-0.35, -0.18, 0, 0.18, 0.35] : [-0.22, 0, 0.22];
+                spread.forEach(off => {
+                    enemyBullets.push({ x: boss.x, y: boss.y + 20, vx: Math.cos(aim + off) * 225, vy: Math.sin(aim + off) * 225, r: 5, dmg: bDmg * 1.15, color: '#f43f5e' });
+                });
+            } else {
+                for (let k = -2; k <= 2; k++) {
+                    enemyBullets.push({ x: boss.x + k * 24, y: boss.y + 24, vx: k * 25, vy: 195, r: 4.5, dmg: bDmg, color: '#c084fc' });
+                }
+            }
+        }
+    }
+
+    // 更新敵方子彈與浮遊砲抵銷判定
+    for (let i = enemyBullets.length - 1; i >= 0; i--) {
+        const eb = enemyBullets[i];
+        eb.x += eb.vx * dt;
+        eb.y += eb.vy * dt;
+
+        if (eb.y < -20 || eb.y > GAME_H + 20 || eb.x < -20 || eb.x > GAME_W + 20) {
+            enemyBullets.splice(i, 1);
+            continue;
+        }
+
+        // 防禦浮遊砲抵銷子彈
+        let blocked = false;
+        for (let d = 0; d < player.drones; d++) {
+            const ang = player.droneAngle + (Math.PI * 2 / player.drones) * d;
+            const dx = player.x + Math.cos(ang) * 34;
+            const dy = player.y + Math.sin(ang) * 34;
+            if (Math.hypot(eb.x - dx, eb.y - dy) < eb.r + 7) {
+                createExplosion(eb.x, eb.y, '#22d3ee', 3);
+                blocked = true;
+                break;
+            }
+        }
+        if (blocked) { enemyBullets.splice(i, 1); continue; }
+
+        // 核心判定點（精準小型判定圈）
+        if (Math.hypot(eb.x - player.x, eb.y - player.y) < eb.r + 3.5) {
+            damagePlayer(eb.dmg);
+            enemyBullets.splice(i, 1);
+        }
+    }
+
+    // 更新經驗水晶與磁力吸附
+    for (let i = gems.length - 1; i >= 0; i--) {
+        const g = gems[i];
+        const dist = Math.hypot(player.x - g.x, player.y - g.y);
+        if (dist < 110) {
+            g.x += ((player.x - g.x) / dist) * 280 * dt;
+            g.y += ((player.y - g.y) / dist) * 280 * dt;
+        } else {
+            g.y += 75 * dt;
+        }
+
+        if (dist < 18) {
+            player.exp += g.exp;
+            battleGoldEarned += g.gold;
+            gems.splice(i, 1);
+            SoundFX.pickup();
+            if (player.exp >= player.nextExp) {
+                player.exp -= player.nextExp;
+                player.lv++;
+                player.nextExp = Math.round(player.nextExp * 1.32);
+                openLevelUpChoices();
+            }
+        } else if (g.y > GAME_H + 20) {
+            gems.splice(i, 1);
+        }
+    }
+
+    // 更新爆炸粒子
+    for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i];
+        pt.x += pt.vx * dt;
+        pt.y += pt.vy * dt;
+        pt.life -= dt;
+        if (pt.life <= 0) particles.splice(i, 1);
+    }
+
+    updateBattleHUD();
+}
+
+function damageEnemy(e, amount) {
+    if (e.dead) return;
+    e.hp -= amount;
+    e.hitFlash = 0.08;
+    if (e.hp <= 0) {
+        e.dead = true;
+        battleKills++;
+        SoundFX.explosion(e.sprite === 'cruiser');
+        createExplosion(e.x, e.y, '#fb923c', 12);
+        const st = STAGES[selectedStageId - 1];
+        gems.push({
+            x: e.x, y: e.y,
+            exp: e.sprite === 'cruiser' ? 18 : e.sprite === 'bomber' ? 12 : 8,
+            gold: Math.round((e.sprite === 'cruiser' ? 14 : 6) * (1 + selectedStageId * 0.15))
+        });
+    }
+}
+
+function damageBoss(amount) {
+    if (!boss) return;
+    boss.hp -= amount;
+    boss.hitFlash = 0.06;
+    if (boss.hp <= 0) {
+        SoundFX.explosion(true);
+        createExplosion(boss.x, boss.y, '#facc15', 32);
+        screenShake = 18;
+        boss = null;
+        document.getElementById('hud-boss-box').classList.add('hidden');
+        finishBattle(true);
+    }
+}
+
+function damagePlayer(amount) {
+    if (player.invuln > 0 || gameState !== 'PLAYING') return;
+    player.invuln = 0.45;
+    player.shieldDelay = 3.0;
+    screenShake = 9;
+    SoundFX.hitPlayer();
+
+    if (player.shield > 0) {
+        const absorbed = Math.min(player.shield, amount);
+        player.shield -= absorbed;
+        amount -= absorbed;
+    }
+    if (amount > 0) {
+        player.hp -= amount;
+        createExplosion(player.x, player.y, '#f43f5e', 8);
+        if (player.hp <= 0) {
+            player.hp = 0;
+            updateBattleHUD();
+            finishBattle(false);
+        }
+    }
+}
+
+function createExplosion(x, y, color, count) {
+    for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 30 + Math.random() * 120;
+        particles.push({
+            x, y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd,
+            size: 2 + Math.random() * 2.5,
+            color,
+            life: 0.22 + Math.random() * 0.2
+        });
+    }
+}
+
+function triggerOverdriveBomb() {
+    if (gameState !== 'PLAYING' || !player || player.bomb < 100) return;
+    player.bomb = 0;
+    player.invuln = 1.8;
+    screenShake = 16;
+    enemyBullets = [];
+    SoundFX.bomb();
+    createExplosion(player.x, player.y, '#38bdf8', 35);
+    enemies.forEach(e => damageEnemy(e, 95 * player.dmgMult));
+    if (boss) damageBoss(140 * player.dmgMult);
+}
+
+/**
+ * 局內 Roguelite 升級三選一
+ */
+const ROGUE_UPGRADES = [
+    { icon: '🔱', title: '全砲口彈道擴增 +1', desc: '所有已裝備砲口同時發射額外一條彈道！', apply: p => { p.extraStreams += 1; } },
+    { icon: '⚡', title: '超頻射速引擎 +22%', desc: '所有砲台冷卻縮短，彈幕密度大幅提升。', apply: p => { p.rateMult *= 1.22; } },
+    { icon: '💥', title: '高能穿甲彈頭 +28%', desc: '全武器基礎傷害提升 28%。', apply: p => { p.dmgMult *= 1.28; } },
+    { icon: '🛸', title: '量子防禦浮遊砲 +1', desc: '召喚環繞戰機的浮遊砲，可抵銷敵方子彈。', apply: p => { p.drones += 1; } },
+    { icon: '🚀', title: '外掛追蹤蜂巢飛彈', desc: '每隔 1.2 秒自動發射一對高爆追蹤飛彈。', apply: p => { p.bonusMissiles += 2; } },
+    { icon: '🛡️', title: '緊急裝甲修復與護盾擴容', desc: '立即恢復 50% 裝甲並提升 40 點最大護盾。', apply: p => { p.maxShield += 40; p.shield = p.maxShield; p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.5); } }
+];
+
+function openLevelUpChoices() {
+    gameState = 'LEVELUP';
+    SoundFX.levelUp();
+    const pool = [...ROGUE_UPGRADES].sort(() => Math.random() - 0.5).slice(0, 3);
+    const box = document.getElementById('levelup-cards');
+    box.innerHTML = '';
+
+    pool.forEach(upg => {
+        const card = document.createElement('button');
+        card.className = 'pixel-btn w-full p-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 border-2 border-emerald-500/60 text-left flex items-center gap-3 shadow-lg';
+        card.innerHTML = `
+            <div class="text-2xl">${upg.icon}</div>
+            <div>
+                <div class="text-sm font-black text-emerald-300">${upg.title}</div>
+                <div class="text-xs text-slate-300 mt-0.5">${upg.desc}</div>
+            </div>
+        `;
+        card.onclick = () => {
+            upg.apply(player);
+            document.getElementById('levelup-modal').classList.add('hidden');
+            gameState = 'PLAYING';
+        };
+        box.appendChild(card);
+    });
+
+    document.getElementById('levelup-modal').classList.remove('hidden');
+}
+
+function togglePauseBattle() {
+    if (gameState === 'PLAYING') {
+        gameState = 'PAUSED';
+        document.getElementById('pause-modal').classList.remove('hidden');
+    } else if (gameState === 'PAUSED') {
+        gameState = 'PLAYING';
+        document.getElementById('pause-modal').classList.add('hidden');
+    }
+}
+
+function abortBattleToLobby() {
+    gameState = 'LOBBY';
+    document.getElementById('battle-view').classList.add('hidden');
+    document.getElementById('lobby-view').classList.remove('hidden');
+    refreshAllLobbyUI();
+}
+
+function finishBattle(isVictory) {
+    gameState = 'RESULT';
+    if (isVictory) SoundFX.victory();
+    else SoundFX.defeat();
+    const st = STAGES[selectedStageId - 1];
+    let totalGold = battleGoldEarned;
+    let firstClearGems = 0;
+
+    if (isVictory) {
+        totalGold += st.goldReward;
+        if (!saveData.clearedStages.includes(st.id)) {
+            saveData.clearedStages.push(st.id);
+            firstClearGems = st.firstGems;
+            saveData.gems += firstClearGems;
+        }
+    }
+    saveData.gold += totalGold;
+    saveGameData();
+
+    document.getElementById('result-icon').textContent = isVictory ? '🏆' : '💥';
+    document.getElementById('result-title').textContent = isVictory ? '星域淨空勝利！' : '戰機裝甲擊毀';
+    document.getElementById('result-title').className = `text-xl font-black ${isVictory ? 'text-amber-300' : 'text-rose-400'}`;
+    document.getElementById('result-subtitle').textContent = isVictory ? `成功擊潰 ${st.bossName}！` : '可前往機庫強化戰機與砲台後再次挑戰';
+    document.getElementById('res-kills').textContent = battleKills;
+    document.getElementById('res-gold').textContent = `+${totalGold}`;
+
+    const gemRow = document.getElementById('res-gem-row');
+    if (firstClearGems > 0) {
+        gemRow.classList.remove('hidden');
+        document.getElementById('res-gems').textContent = `+${firstClearGems}`;
+    } else {
+        gemRow.classList.add('hidden');
+    }
+
+    document.getElementById('result-modal').classList.remove('hidden');
+}
+
+function returnToLobbyFromResult() {
+    gameState = 'LOBBY';
+    document.getElementById('battle-view').classList.add('hidden');
+    document.getElementById('lobby-view').classList.remove('hidden');
+    refreshAllLobbyUI();
+}
+
+function updateBattleHUD() {
+    if (!player) return;
+    document.getElementById('hud-hp-bar').style.width = `${Math.max(0, (player.hp / player.maxHp) * 100)}%`;
+    document.getElementById('hud-shield-bar').style.width = `${Math.max(0, (player.shield / player.maxShield) * 100)}%`;
+    document.getElementById('hud-exp-bar').style.width = `${Math.min(100, (player.exp / player.nextExp) * 100)}%`;
+    document.getElementById('hud-lv-text').textContent = `Lv${player.lv}`;
+    document.getElementById('hud-wave-text').textContent = boss ? '⚠️ 首領決戰' : `第 ${waveIndex} / 3 波`;
+    document.getElementById('hud-gold-earned').textContent = battleGoldEarned;
+
+    const bombPct = Math.floor(player.bomb);
+    document.getElementById('hud-bomb-pct').textContent = bombPct >= 100 ? 'READY' : `${bombPct}%`;
+    document.getElementById('btn-cast-bomb').style.opacity = bombPct >= 100 ? '1' : '0.5';
+
+    if (boss) {
+        const pct = Math.max(0, Math.ceil((boss.hp / boss.maxHp) * 100));
+        document.getElementById('hud-boss-bar').style.width = `${pct}%`;
+        document.getElementById('hud-boss-hp-text').textContent = `${pct}%`;
+    }
+}
+
+/**
+ * 戰鬥主畫面渲染（4 倍高精細像素 + 光暈尾焰 + 微型血條）
+ */
+function renderBattle() {
+    if (gameState === 'LOBBY') return;
+    ctx.save();
+    if (screenShake > 0) ctx.translate((Math.random() - 0.5) * screenShake, (Math.random() - 0.5) * screenShake);
+
+    const st = STAGES[selectedStageId - 1];
+    const grad = ctx.createLinearGradient(0, 0, 0, GAME_H);
+    grad.addColorStop(0, st.bgTop);
+    grad.addColorStop(1, st.bgBot);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, GAME_W, GAME_H);
+
+    // 深空星雲光暈
+    nebulae.forEach(n => {
+        const ng = ctx.createRadialGradient(n.x, n.y, 4, n.x, n.y, n.r);
+        ng.addColorStop(0, 'rgba(56, 189, 248, 0.08)');
+        ng.addColorStop(1, 'rgba(56, 189, 248, 0)');
+        ctx.fillStyle = ng;
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+        ctx.fill();
+    });
+
+    // 多層視差星辰
+    stars.forEach(s => {
+        ctx.fillStyle = `rgba(255, 255, 255, ${s.alpha})`;
+        ctx.fillRect(s.x, s.y, s.size, s.size);
+    });
+
+    if (player) {
+        // 經驗與金幣水晶
+        gems.forEach(g => {
+            ctx.fillStyle = '#10b981';
+            ctx.fillRect(g.x - 5, g.y - 5, 10, 10);
+            ctx.fillStyle = '#a7f3d0';
+            ctx.fillRect(g.x - 2, g.y - 2, 4, 4);
+        });
+
+        // 玩家子彈與光暈尾焰
+        bullets.forEach(b => {
+            ctx.fillStyle = b.color;
+            ctx.globalAlpha = 0.35;
+            ctx.fillRect(b.x - b.w * 0.8, b.y - b.h * 0.5 + 4, b.w * 1.6, b.h + 6);
+            ctx.globalAlpha = 1;
+            ctx.fillRect(b.x - b.w / 2, b.y - b.h / 2, b.w, b.h);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(b.x - b.w / 4, b.y - b.h / 2 + 1, Math.max(1, b.w / 2), Math.max(2, b.h * 0.5));
+        });
+
+        // 4 倍高精細敵機與頭頂血條
+        enemies.forEach(e => {
+            const sp = getEnemySprite(e.sprite, 1.55);
+            if (sp) {
+                ctx.save();
+                if (e.hitFlash > 0) ctx.filter = 'brightness(2.5)';
+                ctx.drawImage(sp, e.x - sp.width / 2, e.y - sp.height / 2);
+                ctx.restore();
+            }
+            if (e.hp < e.maxHp) {
+                const bw = e.radius * 1.8;
+                ctx.fillStyle = '#0f172a';
+                ctx.fillRect(e.x - bw / 2, e.y - e.radius - 10, bw, 4);
+                ctx.fillStyle = '#f43f5e';
+                ctx.fillRect(e.x - bw / 2, e.y - e.radius - 10, bw * Math.max(0, e.hp / e.maxHp), 4);
+            }
+        });
+
+        // 4 倍高精細 Boss
+        if (boss) {
+            const bsp = getEnemySprite('boss', 3.0);
+            if (bsp) {
+                ctx.save();
+                if (boss.hitFlash > 0) ctx.filter = 'brightness(2.5)';
+                else if (boss.phase2) ctx.filter = 'hue-rotate(-25deg) saturate(1.6)';
+                ctx.drawImage(bsp, boss.x - bsp.width / 2, boss.y - bsp.height / 2);
+                ctx.restore();
+            }
+        }
+
+        // 4 倍高精細玩家戰機
+        const psp = getShipSprite(player.cfg.id, 1.6);
+        if (psp) {
+            ctx.save();
+            if (player.invuln > 0 && Math.floor(player.invuln * 20) % 2 === 0) ctx.globalAlpha = 0.45;
+            ctx.drawImage(psp, player.x - psp.width / 2, player.y - psp.height / 2);
+            ctx.restore();
+        }
+        // 核心小型判定點
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(player.x - 2, player.y - 2, 4, 4);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(player.x - 1, player.y - 1, 2, 2);
+
+        // 防禦浮遊砲
+        for (let d = 0; d < player.drones; d++) {
+            const ang = player.droneAngle + (Math.PI * 2 / player.drones) * d;
+            const dx = player.x + Math.cos(ang) * 34;
+            const dy = player.y + Math.sin(ang) * 34;
+            ctx.fillStyle = '#0891b2';
+            ctx.fillRect(dx - 5, dy - 5, 10, 10);
+            ctx.fillStyle = '#22d3ee';
+            ctx.fillRect(dx - 3, dy - 3, 6, 6);
+        }
+
+        // 敵方彈幕
+        enemyBullets.forEach(eb => {
+            ctx.fillStyle = eb.color;
+            ctx.beginPath();
+            ctx.arc(eb.x, eb.y, eb.r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(eb.x, eb.y, eb.r * 0.45, 0, Math.PI * 2);
+            ctx.fill();
+        });
+
+        // 粒子效果
+        particles.forEach(pt => {
+            ctx.fillStyle = pt.color;
+            ctx.fillRect(pt.x, pt.y, pt.size, pt.size);
+        });
+    }
+    ctx.restore();
+}
+
+// 戰鬥主迴圈
+let lastBattleTime = performance.now();
+function mainBattleLoop(now) {
+    const dt = Math.min(0.05, (now - lastBattleTime) / 1000);
+    lastBattleTime = now;
+    updateBattle(dt);
+    renderBattle();
+    requestAnimationFrame(mainBattleLoop);
+}
+
+window.onload = function () {
+    refreshAllLobbyUI();
+    syncFromIndexedDBOnBoot();
+    requestAnimationFrame(hangarPreviewLoop);
+    requestAnimationFrame(mainBattleLoop);
+};
+</script>
+</body>
+</html>
